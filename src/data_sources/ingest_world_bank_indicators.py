@@ -1,37 +1,121 @@
-from __future__ import annotations
-
-from datetime import datetime, UTC
 from pathlib import Path
+from datetime import datetime, UTC
 from typing import Any
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(PROJECT_ROOT / "src"))
 
 import pandas as pd
 import requests
 
+from load_indicator_registry import load_indicator_registry
+from load_country_registry import load_country_registry
+
 BASE_URL = "https://api.worldbank.org/v2/country/{country}/indicator/{indicator}"
 
-COUNTRIES = {
-    "JAM": "Jamaica",
-    "USA": "United States",
-    "CAN": "Canada",
-    "GBR": "United Kingdom",
-    "DEU": "Germany",
-}
-
-INDICATORS = {
-    "NY.GDP.MKTP.KD.ZG": "GDP growth (annual %)",
-    "FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)",
-    "SL.UEM.TOTL.ZS": "Unemployment, total (% of total labor force)",
-}
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
 RAW_DIR.mkdir(parents=True, exist_ok=True)
 
+def get_active_countries() -> dict[str, str]:
+    registry = load_country_registry()
+
+    required_columns = [
+        "country_code",
+        "country_name",
+        "is_active",
+    ]
+
+    missing = [col for col in required_columns if col not in registry.columns]
+    if missing:
+        raise ValueError(f"Country registry is missing required columns: {missing}")
+
+    registry["country_code"] = registry["country_code"].astype(str).str.strip()
+    registry["country_name"] = registry["country_name"].astype(str).str.strip()
+    registry["is_active"] = (
+        registry["is_active"]
+        .astype(str)
+        .str.strip()
+        .str.upper()
+        .isin(["TRUE", "1", "YES", "Y"])
+    )
+
+    active_countries = registry[registry["is_active"]].copy()
+
+    if active_countries.empty:
+        raise ValueError("No active countries found in country_registry.csv")
+
+    country_map = dict(
+        zip(
+            active_countries["country_code"],
+            active_countries["country_name"],
+        )
+    )
+
+    print("Countries loaded from registry:")
+    for code, name in country_map.items():
+        print(f"{code} -> {name}")
+
+    return country_map
+
+def get_world_bank_indicator_map() -> dict[str, str]:
+    registry = load_indicator_registry()
+
+    required_columns = [
+        "source_system",
+        "source_indicator_code",
+        "indicator_name",
+        "is_active",
+    ]
+
+    missing = [col for col in required_columns if col not in registry.columns]
+    if missing:
+        raise ValueError(f"Indicator registry is missing required columns: {missing}")
+
+    registry["source_system"] = registry["source_system"].astype(str).str.strip()
+    registry["indicator_name"] = registry["indicator_name"].astype(str).str.strip()
+    registry["source_indicator_code"] = registry["source_indicator_code"].astype(str).str.strip()
+
+    registry["is_active"] = (
+        registry["is_active"]
+        .astype(str)
+        .str.strip()
+        .str.upper()
+        .isin(["TRUE", "1", "YES", "Y"])
+    )
+
+    wb_indicators = registry[
+        (registry["source_system"] == "World Bank") &
+        (registry["is_active"])
+    ].copy()
+
+    if wb_indicators.empty:
+        raise ValueError("No active World Bank indicators found in indicator_registry.csv")
+
+    duplicate_codes = wb_indicators["source_indicator_code"][
+        wb_indicators["source_indicator_code"].duplicated()
+    ]
+    if not duplicate_codes.empty:
+        raise ValueError(
+            f"Duplicate active World Bank indicator codes found: {duplicate_codes.tolist()}"
+        )
+
+    indicator_map = dict(
+        zip(
+            wb_indicators["source_indicator_code"],
+            wb_indicators["indicator_name"],
+        )
+    )
+
+    print("Indicators loaded from registry:")
+    for code, name in indicator_map.items():
+        print(f"{code} -> {name}")
+
+    return indicator_map
+
 
 def fetch_indicator_data(country_code: str, indicator_code: str) -> list[dict[str, Any]]:
-    """
-    Fetch all pages for one country-indicator pair from the World Bank API.
-    """
     page = 1
     rows: list[dict[str, Any]] = []
 
@@ -48,8 +132,6 @@ def fetch_indicator_data(country_code: str, indicator_code: str) -> list[dict[st
 
         payload = response.json()
 
-        # World Bank JSON structure is typically:
-        # [metadata, data_rows]
         if not isinstance(payload, list) or len(payload) < 2:
             raise ValueError(
                 f"Unexpected response structure for {country_code} / {indicator_code}: {payload}"
@@ -88,13 +170,13 @@ def fetch_indicator_data(country_code: str, indicator_code: str) -> list[dict[st
 
 
 def build_dataset() -> pd.DataFrame:
-    """
-    Pull the selected countries and indicators into one DataFrame.
-    """
+    indicator_map = get_world_bank_indicator_map()
     all_rows: list[dict[str, Any]] = []
 
-    for country_code in COUNTRIES:
-        for indicator_code in INDICATORS:
+    country_map = get_active_countries()
+
+    for country_code in country_map:
+        for indicator_code in indicator_map:
             print(f"Pulling {country_code} - {indicator_code}")
             rows = fetch_indicator_data(country_code, indicator_code)
             all_rows.extend(rows)
@@ -104,7 +186,6 @@ def build_dataset() -> pd.DataFrame:
     if df.empty:
         raise ValueError("No data returned from the World Bank API.")
 
-    # Basic cleanup
     df["date"] = pd.to_numeric(df["date"], errors="coerce")
     df["value"] = pd.to_numeric(df["value"], errors="coerce")
 
@@ -117,9 +198,6 @@ def build_dataset() -> pd.DataFrame:
 
 
 def save_raw_data(df: pd.DataFrame) -> Path:
-    """
-    Save the raw combined dataset to CSV.
-    """
     timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     output_path = RAW_DIR / f"world_bank_macro_raw_{timestamp}.csv"
     df.to_csv(output_path, index=False)

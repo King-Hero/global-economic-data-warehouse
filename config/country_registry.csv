@@ -1,0 +1,6 @@
+country_code,country_name,region,income_group,is_active
+JAM,Jamaica,Latin America and Caribbean,Upper middle income,TRUE
+USA,United States,North America,High income,TRUE
+CAN,Canada,North America,High income,TRUE
+GBR,United Kingdom,Europe and Central Asia,High income,TRUE
+DEU,Germany,Europe and Central Asia,High income,TRUE
