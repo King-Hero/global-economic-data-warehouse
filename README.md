@@ -4,21 +4,27 @@ A Python-based economic data pipeline and intelligence generator that collects m
 
 This project demonstrates data engineering, analytics pipelines, and automated reporting in a structured, production-style workflow.
 
-## Pipeline Flow
+## System Architecture
 
-World Bank API
-    ->
-Ingestion Script
-    ->
-Raw Data Storage
-    ->
-Transformation Layer
-    ->
-Processed Analytical Dataset
-    ->
-Charts and Comparison Report
-    ->
-Natural Language Insight Generator
+```mermaid
+flowchart TD
+
+A[World Bank API] --> B[Ingestion Script<br>ingest_world_bank.py]
+
+B --> C[Raw Dataset<br>data/raw]
+
+C --> D[Transformation Script<br>transform_indicators.py]
+
+D --> E[Processed Dataset<br>macro_indicators_clean.csv]
+
+E --> F[Trend Analysis<br>analyze_macro.py]
+E --> G[Country Comparison<br>country_comparison_report.py]
+E --> H[Insight Generator<br>insight_generator.py]
+
+F --> I[Charts<br>results/*.png]
+G --> J[Comparison Report<br>results/*.csv]
+H --> K[Economic Insights<br>results/*.txt]
+```
 
 ## What This Project Demonstrates
 
