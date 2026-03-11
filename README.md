@@ -90,6 +90,7 @@ Phase 1 will focus on collecting and analyzing a small set of indicators for a s
 
 ## Project Structure
 
+```
 global-economic-intelligence-system
 │
 ├── src
@@ -113,7 +114,10 @@ global-economic-intelligence-system
 ├── docs
 │   └── architecture.md
 │
+├── run_pipeline.py
+├── requirements.txt
 └── README.md
+```
 
 ## Key Features Demonstrated
 
