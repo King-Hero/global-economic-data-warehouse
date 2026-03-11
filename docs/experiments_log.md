@@ -99,3 +99,15 @@ Updated the insight generator to produce more complete summaries even when indic
 
 Next step:
 Convert the report into a cleaner markdown or HTML output for GitHub presentation.
+
+## Experiment 009
+Name: Country macro profile engine
+
+Objective:
+Create country-level macro profiles from the processed dataset using normalized scores.
+
+Result:
+Generated country-level growth, inflation pressure, and labor market scores, along with an overall macro profile table.
+
+Next step:
+Separate opportunity and risk scoring, then add macro regime classification.
