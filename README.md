@@ -60,7 +60,10 @@ Lowest: Jamaica at 3.29%
 
 ## Sample column data preview
 
-country | year | GDP growth | inflation | unemployment
+| Country         | Year | GDP Growth (%) | Inflation (%) | Unemployment (%) |
+|-----------------|------|---------------|--------------|-----------------|
+| Canada          | 1991 | -2.0910550979319 | 5.62586408593005 | 10.316          |
+| Germany         | 1992 | 0.890466180427183| 1.49013290374545 | 11.197          |
 Canada  | 1961 |	3.163291684|	1.018766756
 Canada	|1962	|7.427837364|	1.061571125
 
