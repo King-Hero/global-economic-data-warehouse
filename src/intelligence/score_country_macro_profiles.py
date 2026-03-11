@@ -80,13 +80,17 @@ def main() -> None:
     profile_df["inflation_pressure_score"] = min_max_score(profile_df["inflation"], reverse=False)
     profile_df["labor_market_score"] = min_max_score(profile_df["unemployment"], reverse=True)
 
-    profile_df["overall_macro_score"] = (
-        profile_df[["growth_score", "inflation_pressure_score", "labor_market_score"]]
-        .mean(axis=1)
-        .round(2)
+    profile_df["macro_opportunity_score"] = (
+    profile_df[["growth_score", "labor_market_score"]]
+    .mean(axis=1)
+    .round(2)
     )
 
-    profile_df = profile_df.sort_values("overall_macro_score", ascending=False).reset_index(drop=True)
+    profile_df["macro_risk_score"] = (
+        profile_df[["inflation_pressure_score"]]
+        .mean(axis=1)
+        .round(2)
+)
 
     output_path = RESULTS_DIR / "country_macro_profiles.csv"
     profile_df.to_csv(output_path, index=False)
