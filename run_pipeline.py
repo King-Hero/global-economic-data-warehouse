@@ -5,7 +5,7 @@ import sys
 PROJECT_ROOT = Path(__file__).resolve().parent
 
 scripts = [
-    "src/ingest_world_bank_indicators.py",
+    "src/data_sources/ingest_world_bank_indicators.py",
     "src/transform_indicators.py",
     "src/analyze_macro.py",
     "src/country_comparison_report.py",
