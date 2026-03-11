@@ -4,6 +4,22 @@ A Python-based economic data pipeline and intelligence generator that collects m
 
 This project demonstrates data engineering, analytics pipelines, and automated reporting in a structured, production-style workflow.
 
+## Pipeline Flow
+
+World Bank API
+    ->
+Ingestion Script
+    ->
+Raw Data Storage
+    ->
+Transformation Layer
+    ->
+Processed Analytical Dataset
+    ->
+Charts and Comparison Report
+    ->
+Natural Language Insight Generator
+
 ## What This Project Demonstrates
 
 - API data ingestion from the World Bank
@@ -29,22 +45,6 @@ Lowest: Germany at 2.26%
 Unemployment (2025)
 Highest: Canada at 6.91%
 Lowest: Jamaica at 3.29%
-
-## Architecture
-
-World Bank API
-      ↓
-Data Ingestion Script
-      ↓
-Raw Data Storage
-      ↓
-Transformation Layer
-      ↓
-Clean Analytical Dataset
-      ↓
-Visualization + Reporting
-      ↓
-Natural Language Insight Generator
 
 ## Initial Data Sources
 - World Bank Indicators API
@@ -134,30 +134,25 @@ Built as part of a structured data engineering and analytics portfolio focused o
 
 ## How to Run
 
-1. Install dependencies
+```markdown
+## Quick Start
 
-pip install pandas matplotlib requests
+Install dependencies:
 
+```bash
+pip install -r requirements.txt
 
-2. Pull macroeconomic data
+Run the full pipeline:
+
+python run_pipeline.py
+
+Or run scripts individually:
 
 python src/ingest_world_bank.py
-
-
-3. Transform the dataset
-
 python src/transform_indicators.py
-
-
-4. Generate macroeconomic trend charts:
-
 python src/analyze_macro.py
-
-
-5. Generate country comparison report
-
 python src/country_comparison_report.py
-
-6. Generate natural-language economic insights:
-
 python src/insight_generator.py
+
+
+---
