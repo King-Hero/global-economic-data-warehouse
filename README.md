@@ -1,8 +1,12 @@
 # Global Economic Intelligence System
 
-A Python-based economic data pipeline and intelligence generator that collects macroeconomic indicators from the World Bank API, transforms them into analytical datasets, and automatically produces visual and natural-language economic insights.
+A Python-based economic data pipeline and intelligence engine that ingests macroeconomic indicators from the World Bank API, transforms them into structured analytical datasets, and generates automated visualizations and natural-language economic insights.
 
-This project demonstrates data engineering, analytics pipelines, and automated reporting in a structured, production-style workflow.
+This repository represents the initial implementation of a broader **Global Economic Intelligence Platform**, designed to integrate multiple international data sources and support cross-country economic analysis, reporting, and forecasting.
+
+The current version focuses on World Bank macroeconomic indicators to demonstrate the core platform architecture, including data ingestion, transformation pipelines, analytical outputs, and automated insight generation.
+
+Future versions will expand the platform to incorporate additional economic data sources such as IMF, OECD, FRED, and other public datasets to support richer multi-source economic intelligence.
 
 ## System Architecture
 
@@ -90,11 +94,13 @@ Phase 1 will focus on collecting and analyzing a small set of indicators for a s
 
 ## Project Structure
 
-```
+```text
 global-economic-intelligence-system
 │
 ├── src
-│   ├── ingest_world_bank.py
+│   ├── data_sources
+│   │   └── ingest_world_bank_indicators.py
+│   │
 │   ├── transform_indicators.py
 │   ├── analyze_macro.py
 │   ├── country_comparison_report.py
