@@ -58,6 +58,13 @@ Lowest: Jamaica at 3.29%
 - FRED API
 - OECD Data Explorer / API
 
+## Sample column data preview
+
+country | year | GDP growth | inflation | unemployment
+Canada  | 1961 |	3.163291684|	1.018766756
+Canada	|1962	|7.427837364|	1.061571125
+
+
 ## Initial Scope
 Phase 1 will focus on collecting and analyzing a small set of indicators for a selected group of countries.
 
