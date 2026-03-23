@@ -1,6 +1,0 @@
-country_name,year,gdp_growth,inflation,unemployment,growth_score,labor_market_score,inflation_pressure_score,macro_opportunity_score,macro_risk_score,macro_regime,macro_momentum_regime,opportunity_rank,low_risk_rank,growth_rank,labor_rank,inflation_pressure_rank
-United States,2025,,,4.198,10.0,7.73,2.98,8.86,2.98,Expansion,Mixed,1.0,3.0,1.0,3.0,3.0
-United Kingdom,2025,,,4.746,5.49,6.37,3.9,5.93,3.9,Stable,Mixed,2.0,4.0,3.0,4.0,2.0
-Jamaica,2025,,,3.286,1.0,10.0,10.0,5.5,10.0,Fragile,Mixed,3.0,5.0,5.0,1.0,1.0
-Germany,2025,,,3.711,1.11,8.94,1.0,5.02,1.0,Slowdown,Mixed,4.0,1.0,4.0,2.0,5.0
-Canada,2025,,,6.907,6.65,1.0,1.36,3.82,1.36,Slowdown,Mixed,5.0,2.0,2.0,5.0,4.0
