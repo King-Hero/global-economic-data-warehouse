@@ -1,9 +1,9 @@
+.env
 __pycache__/
 *.pyc
+*.pyo
 .venv/
-.vscode/
-.ipynb_checkpoints/
-data/raw/*
-.env
+venv/
+data/raw/
+*.egg-info/
 .DS_Store
-Thumbs.db

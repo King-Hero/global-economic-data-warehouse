@@ -1,0 +1,15 @@
+indicators:
+  - code: NY.GDP.MKTP.KD.ZG
+    name: gdp_growth
+    label: GDP growth (%)
+    category: growth
+
+  - code: FP.CPI.TOTL.ZG
+    name: inflation
+    label: Inflation (%)
+    category: inflation
+
+  - code: SL.UEM.TOTL.ZS
+    name: unemployment
+    label: Unemployment (%)
+    category: labor

@@ -1,4 +1,0 @@
-indicator_id,source_system,source_indicator_code,indicator_name,domain,frequency,unit,description,is_active
-wb_gdp_growth,World Bank,NY.GDP.MKTP.KD.ZG,GDP growth (annual %),Growth,Annual,Percent,Annual percentage growth rate of GDP at market prices based on constant local currency,TRUE
-wb_inflation_cpi,World Bank,FP.CPI.TOTL.ZG,"Inflation, consumer prices (annual %)",Inflation,Annual,Percent,Annual percentage change in consumer prices,TRUE
-wb_unemployment_total,World Bank,SL.UEM.TOTL.ZS,"Unemployment, total (% of total labor force) (modeled ILO estimate)",Labor Market,Annual,Percent,Modeled ILO estimate of total unemployment as a percent of total labor force,TRUE
