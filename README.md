@@ -1,173 +1,195 @@
-# 📊 Global Economic Intelligence System
+# Global Economic Data Warehouse (GEDW)
 
-> **One URL. Live macroeconomic intelligence for hedge fund managers and global leaders.**
+![Tests](https://github.com/King-Hero/global-economic-data-warehouse/actions/workflows/test.yml/badge.svg)
 
-A fully automated economic data platform that ingests, transforms, and visualises macroeconomic indicators from the World Bank, IMF, FRED, and OECD — with a dense analyst-grade dashboard built for serious financial professionals.
+A production-style data warehouse that ingests macroeconomic data from three
+authoritative sources — World Bank, IMF, and FRED — standardises it into a
+canonical dimensional schema, and loads it into a PostgreSQL star schema for
+structured analytics.
 
-[![Python](https://img.shields.io/badge/Python-3.11-blue?style=flat-square)](https://python.org)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.35-FF4B4B?style=flat-square)](https://streamlit.io)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square)](https://docker.com)
-[![Data Sources](https://img.shields.io/badge/Sources-World_Bank_·_IMF_·_FRED_·_OECD-green?style=flat-square)](#data-sources)
-
----
-
-## 🚀 Quick Start (One Command)
-
-```bash
-# Option A — Docker (recommended, zero setup)
-docker compose up
-
-# Option B — Local Python
-pip install -r requirements.txt
-python run_pipeline.py        # ingest & process data
-streamlit run app.py          # launch dashboard
-```
-
-Dashboard opens at **http://localhost:8501**
+Built as a portfolio project demonstrating end-to-end data engineering: API
+ingestion, canonical transformation, dimensional modelling, surrogate key
+resolution, audit logging, data quality validation, and a layered marts
+architecture.
 
 ---
 
-## 🎯 What It Does
+## Documentation
 
-| Capability | Description |
-|---|---|
-| **Automated Ingestion** | Pulls live data from World Bank, IMF, FRED, OECD APIs |
-| **Pipeline Scheduler** | Auto-refreshes every 24h — no manual runs required |
-| **Interactive Dashboard** | Analyst-grade Plotly charts, heatmaps, scatter plots |
-| **Country Deep-Dive** | All indicators per country with z-score benchmarking |
-| **Intelligence Briefs** | Auto-generated text summaries flagging significant deviations |
-| **Export** | One-click CSV download per country/indicator |
-| **Cloud-Ready** | Docker + volume mounts — deploy to Railway/Render/AWS with one command |
+dbt docs and lineage graph:
+https://king-hero.github.io/global-economic-data-warehouse/
 
 ---
 
-## 📈 Dashboard Views
+## Architecture
 
-| Tab | What You See |
-|---|---|
-| **Overview** | KPI cards, time series, bar comparison, summary table |
-| **Trends** | Multi-indicator time series, any combination |
-| **Comparison** | Cross-indicator scatter, YoY momentum ranking |
-| **Heatmap** | Z-score normalised relative performance + correlation matrix |
-| **Country Deep-Dive** | All indicators for one country + automated brief |
+### Data flow
+World Bank API → Raw JSON → Staging (canonical schema) → Warehouse (star schema) → Marts
 
----
+IMF DataMapper API → Raw JSON → Staging → Warehouse → Marts
 
-## 🗄️ Data Sources
+FRED API → Raw JSON → Staging → Warehouse → Marts
 
-| Source | Indicators | Coverage |
+### Layer definitions
+| Layer | Location | Purpose |
 |---|---|---|
-| **World Bank** | GDP growth, inflation, unemployment, trade, debt, FDI | 180+ countries, 1990–2025 |
-| **IMF** | WEO forecasts, fiscal data, balance of payments | 190+ countries |
-| **FRED** | US high-frequency series, rates, monetary data | US-focused, 60+ series |
-| **OECD** | Advanced economies, structural indicators | 38 member states |
+| Raw | data/raw/ | Immutable source files. Never modified after write. |
+| Staging | staging.stg_observations | Canonical schema. Validated. Source-agnostic. |
+| Warehouse | warehouse.fact_* + warehouse.dim_* | Star schema. Surrogate keys. Audit trail. |
+| Marts | marts.* | Analytical views. Grain-resolved. Query-ready. |
 
 ---
 
-## 🏗️ Architecture
+## Schema
 
-```
-World Bank API ──┐
-IMF API ─────────┤──► Ingest Layer ──► Transform ──► Processed Data
-FRED API ────────┤     (per source)     (clean,        (Parquet/CSV)
-OECD API ────────┘                       normalize,          │
-                                         z-score)            ▼
-                                                     Streamlit Dashboard
-                                                     (Plotly · Interactive)
-                                                            │
-                                                            ▼
-                                                    Auto Reports + Briefs
-```
+### Fact tables
+- fact_macro_observation — one row per country × indicator × source × date
+- fact_ingestion_audit — one row per pipeline stage per source per run
 
-### Directory Structure
+### Dimensions
+- dim_country — 7 sovereign nations + country metadata
+- dim_indicator — 15 canonical economic indicators
+- dim_source — 3 authoritative data sources with trust_tier
+- dim_date — calendar spine 1990–2030
 
-```
-global-economic-intelligence-system/
-├── 🐳 Dockerfile
-├── 🐳 docker-compose.yml
-├── .env.example
-├── app.py                        ← Streamlit dashboard
-├── run_pipeline.py               ← CLI pipeline runner + scheduler
-├── requirements.txt
-│
-├── config/
-│   ├── sources.yaml              ← Toggle sources/countries on/off
-│   └── indicators.yaml           ← Indicator definitions & API codes
-│
-├── src/
-│   ├── data_sources/
-│   │   ├── world_bank.py         ← World Bank ingestion (cache-first)
-│   │   ├── imf.py                ← IMF DataMapper (coming)
-│   │   ├── fred.py               ← FRED API (coming)
-│   │   └── oecd.py               ← OECD SDMX (coming)
-│   ├── pipeline/
-│   │   ├── transform.py          ← Clean, normalize, z-score
-│   │   └── scheduler.py          ← Background auto-refresh
-│   ├── analytics/
-│   │   └── analyze_macro.py      ← Trends, comparisons, correlations
-│   └── reporting/
-│       └── insight_generator.py  ← Auto-generated text briefs
-│
-├── data/
-│   ├── raw/                      ← Timestamped raw API responses
-│   ├── processed/                ← Cleaned parquet/CSV datasets
-│   └── cache/                    ← 24h API response cache
-└── results/                      ← Charts, reports, CSVs
-```
+### Marts
+- mart_latest_by_country — most recent value per country/indicator/source
+- mart_annual_snapshot — annual observations only, all sources, cross-comparable
+- mart_fred_monthly — high-frequency US macro signals
+- mart_source_discrepancy — rows where World Bank and IMF disagree on the same figure
 
 ---
 
-## ☁️ Cloud Deployment (When Ready)
+## Data sources and indicators
 
-The Docker setup makes this a one-command cloud deploy:
+### Sources
+| Source | Coverage | Frequency | Key strength |
+|---|---|---|---|
+| World Bank | 7 countries | Annual | Structural macro: GDP, trade, FDI |
+| IMF WEO | 7 countries | Annual + projections | Fiscal: debt, deficit + forward estimates |
+| FRED | United States | Daily / Monthly / Quarterly | High-frequency: rates, CPI, yields |
 
+### Canonical indicators (15 total)
+| Code | Name | Sources |
+|---|---|---|
+| GDP_GROWTH_ANNUAL | GDP growth (annual %) | WB, IMF |
+| INFLATION_CPI_ANNUAL | Inflation CPI (annual %) | WB, IMF |
+| UNEMPLOYMENT_RATE | Unemployment (% labour force) | WB, IMF, FRED |
+| GDP_PER_CAPITA_USD | GDP per capita (USD) | WB, IMF |
+| FDI_INFLOWS_PCT_GDP | FDI inflows (% GDP) | WB |
+| CURRENT_ACCOUNT_PCT_GDP | Current account (% GDP) | WB, IMF |
+| TRADE_PCT_GDP | Trade openness (% GDP) | WB |
+| FISCAL_BALANCE_PCT_GDP | Fiscal balance (% GDP) | IMF |
+| GROSS_PUBLIC_DEBT_PCT_GDP | Gross public debt (% GDP) | IMF |
+| INTEREST_RATE_POLICY | US federal funds rate (%) | FRED |
+| US_CPI_INDEX | US CPI index level | FRED |
+| US_TREASURY_10Y | US 10-year treasury yield (%) | FRED |
+| US_GDP_NOMINAL_QTR | US GDP nominal quarterly ($B) | FRED |
+| US_M2_MONEY_SUPPLY | US M2 money supply ($B) | FRED |
+| YIELD_SPREAD_10Y2Y | US yield spread 10yr–2yr (%) | FRED |
+
+---
+
+## How to run
+
+### Prerequisites
+- Docker
+- Python 3.10+
+- FRED API key (free at https://fred.stlouisfed.org/docs/api/api_key.html)
+
+### Setup
 ```bash
-# Railway
-railway up
+# Start PostgreSQL
+docker run --name gedw -e POSTGRES_PASSWORD=yourpassword -e POSTGRES_DB=gedw -p 5432:5432 -d postgres:15
 
-# Render — connect GitHub repo, set start command:
-# streamlit run app.py --server.port=$PORT --server.address=0.0.0.0
+# Install dependencies
+pip install -r requirements.txt
 
-# fly.io
-fly launch && fly deploy
+# Configure environment
+cp .env.example .env
+# Edit .env with your credentials
+
+# Initialise schema
+psql -U postgres -d gedw -h localhost -f sql/ddl/00_schemas.sql
+psql -U postgres -d gedw -h localhost -f sql/ddl/01_staging.sql
+psql -U postgres -d gedw -h localhost -f sql/ddl/02_dimensions.sql
+psql -U postgres -d gedw -h localhost -f sql/ddl/03_facts.sql
+psql -U postgres -d gedw -h localhost -f sql/ddl/04_indexes.sql
+psql -U postgres -d gedw -h localhost -f sql/ddl/05_marts.sql
+
+# Run full pipeline
+python pipeline/run_pipeline.py
+
+# Run tests
+pytest tests/ -v
 ```
-
-For persistent storage on cloud: swap local volume mounts in `docker-compose.yml`
-for S3/GCS bucket mounts or a managed PostgreSQL database — no code changes needed.
 
 ---
 
-## 🔑 Environment Variables
+## Sample queries
 
-Copy `.env.example` to `.env`:
+See sql/queries/sample_queries.sql for 9 ready-to-run queries including:
 
-```
-FRED_API_KEY=your_key_here   # https://fred.stlouisfed.org/docs/api/api_key.html
-```
+- GDP growth by country, latest 5 years
+- Cross-country inflation comparison
+- Jamaica full macro profile
+- Source discrepancy: where World Bank and IMF disagree
+- US yield curve monthly history
+- Full pipeline audit trail
 
-World Bank, IMF, and OECD public endpoints require no API key.
 
----
+## Key design decisions
 
-## 🗺️ Roadmap
+### Single fact table with frequency as attribute
+All observations land in one fact table regardless of frequency (daily, monthly,
+quarterly, annual). The frequency column makes the grain explicit. This preserves
+source fidelity — the warehouse is a faithful record of what each source reported.
+Mart views resolve grain for cross-source comparison.
 
-- [x] World Bank ingestion pipeline
-- [x] Interactive Streamlit dashboard (Plotly)
-- [x] Docker + docker-compose
-- [x] Config-driven source/indicator management
-- [x] Z-score benchmarking & heatmaps
-- [x] Automated intelligence briefs
-- [ ] IMF + FRED + OECD connectors
-- [ ] Forecasting module (ARIMA / Prophet)
-- [ ] AI-generated narrative briefings (LLM)
-- [ ] Cloud deployment (Railway/Render)
-- [ ] GitHub Pages product landing page
+### Canonical indicator registry (indicators.yaml)
+A YAML file maps source-specific codes to canonical codes at runtime. Adding a new
+source or indicator requires only a YAML change — no code changes to the staging
+transform. This is the single source of truth for the indicator catalogue.
 
----
+### dim_source.trust_tier
+Sources are tiered 1–3 by reliability. Currently all three sources are tier 1
+(official primary sources). The column exists to support weighted analysis in
+downstream models where source credibility matters.
 
-## 👤 Author
+### is_estimate flag
+IMF publishes World Economic Outlook projections for future years alongside
+historical actuals in the same API response. The is_estimate flag distinguishes
+observed data from forward projections so analysts cannot accidentally treat
+a forecast as an actual.
 
-Built as a production-style economic intelligence platform demonstrating
-end-to-end data engineering, pipeline automation, and analytical product design.
+### fact_ingestion_audit as a first-class table
+Every pipeline run writes structured audit records per source per stage
+(INGEST, STAGE, WAREHOUSE). The audit table is queryable — pipeline health
+is observable through SQL, not log files.
 
-**Technologies:** Python · Pandas · Plotly · Streamlit · Docker · REST APIs · YAML
+### Idempotent pipeline
+The pipeline can be re-run safely. Dimension seeding uses ON CONFLICT DO NOTHING.
+Fact loading uses ON CONFLICT DO UPDATE with is_revised detection. Staging uses
+duplicate checking before insert. Re-running produces the same state, not duplicates.
+
+## Project Structure
+
+global-economic-data-warehouse/
+├── config/indicators.yaml        Canonical indicator registry
+├── data/raw/                     Immutable raw API responses (gitignored)
+├── src/
+│   ├── ingestion/                API fetch scripts (one per source)
+│   ├── staging/                  Transform and validate to canonical schema
+│   ├── warehouse/                Dimension seeding and fact load
+│   └── utils/                    Shared logger and DB connection
+├── sql/
+│   ├── ddl/                      Schema creation scripts (run in order 00-05)
+│   └── queries/                  Sample analytical queries
+├── pipeline/run_pipeline.py      End-to-end orchestrator
+└── tests/                        Pytest validation suite (46 tests)
+
+## Author
+
+Michael-Alexander McPherson
+Senior Data Analyst | Data Engineer | BI Leader
+github.com/King-Hero

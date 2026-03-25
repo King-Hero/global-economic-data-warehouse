@@ -1,0 +1,118 @@
+name: Publish dbt Docs
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: yourpassword
+          POSTGRES_DB: gedw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gedw"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: gedw
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: yourpassword
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install dbt-postgres==1.7.0
+
+      - name: Create .env
+        run: |
+          cat <<EOF > .env
+          POSTGRES_HOST=localhost
+          POSTGRES_PORT=5432
+          POSTGRES_DB=gedw
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=yourpassword
+          FRED_API_KEY=${FRED_API_KEY}
+          EOF
+
+      - name: Run DDL + pipeline
+        run: |
+          psql -U postgres -d gedw -h localhost -f sql/ddl/00_schemas.sql
+          psql -U postgres -d gedw -h localhost -f sql/ddl/01_staging.sql
+          psql -U postgres -d gedw -h localhost -f sql/ddl/02_dimensions.sql
+          psql -U postgres -d gedw -h localhost -f sql/ddl/03_facts.sql
+          psql -U postgres -d gedw -h localhost -f sql/ddl/04_indexes.sql
+          psql -U postgres -d gedw -h localhost -f sql/ddl/05_marts.sql
+          python pipeline/run_pipeline.py
+
+      - name: Configure dbt profile
+        run: |
+          mkdir -p ~/.dbt
+          cat <<EOF > ~/.dbt/profiles.yml
+          gedw_dbt:
+            target: dev
+            outputs:
+              dev:
+                type: postgres
+                host: localhost
+                port: 5432
+                user: postgres
+                password: yourpassword
+                dbname: gedw
+                schema: marts
+                threads: 4
+          EOF
+
+      - name: Generate dbt docs
+        run: |
+          cd gedw_dbt
+          dbt run
+          dbt docs generate
+
+      - name: Prepare Pages artifact
+        run: |
+          mkdir -p docs
+          cp -r gedw_dbt/target/* docs/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4

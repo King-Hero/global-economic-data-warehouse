@@ -1,54 +1,91 @@
-CREATE TABLE IF NOT EXISTS warehouse.dim_country (
-    country_key     SERIAL          PRIMARY KEY,
-    iso3            CHAR(3)         NOT NULL UNIQUE,
-    iso2            CHAR(2),
-    country_name    VARCHAR(255)    NOT NULL,
-    country_type    VARCHAR(30)     NOT NULL DEFAULT 'SOVEREIGN',
-    region          VARCHAR(100),
-    sub_region      VARCHAR(100),
-    income_group    VARCHAR(100),
-    is_active       BOOLEAN         NOT NULL DEFAULT TRUE,
-    created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+-- ============================================================
+-- FACT TABLES — GEDW
+-- ============================================================
+
+-- ============================================================
+-- FACT: MACRO OBSERVATIONS
+-- Grain: 1 row per country × indicator × source × date
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS warehouse.fact_macro_observation (
+    fact_id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    -- Foreign Keys
+    country_key        INT NOT NULL,
+    indicator_key      INT NOT NULL,
+    source_key         INT NOT NULL,
+    date_key           INT NOT NULL,
+
+    -- Data attributes
+    frequency          TEXT,
+    period_label       TEXT,
+    value              NUMERIC,
+    unit               TEXT,
+
+    -- Metadata
+    is_estimate        BOOLEAN DEFAULT FALSE,
+    is_revised         BOOLEAN DEFAULT FALSE,
+    vintage_ts         TIMESTAMP,
+    load_ts            TIMESTAMP DEFAULT NOW(),
+
+    -- Lineage
+    stg_id             INT,
+
+    -- Constraints
+    CONSTRAINT fk_country
+        FOREIGN KEY (country_key)
+        REFERENCES warehouse.dim_country (country_key),
+
+    CONSTRAINT fk_indicator
+        FOREIGN KEY (indicator_key)
+        REFERENCES warehouse.dim_indicator (indicator_key),
+
+    CONSTRAINT fk_source
+        FOREIGN KEY (source_key)
+        REFERENCES warehouse.dim_source (source_key),
+
+    CONSTRAINT fk_date
+        FOREIGN KEY (date_key)
+        REFERENCES warehouse.dim_date (date_key),
+
+    -- Prevent duplicates at grain level
+    CONSTRAINT uq_fact_macro
+        UNIQUE (country_key, indicator_key, source_key, date_key)
 );
 
-CREATE TABLE IF NOT EXISTS warehouse.dim_indicator (
-    indicator_key       SERIAL          PRIMARY KEY,
-    canonical_code      VARCHAR(100)    NOT NULL UNIQUE,
-    canonical_name      VARCHAR(255)    NOT NULL,
-    category            VARCHAR(100),
-    subcategory         VARCHAR(100),
-    unit                VARCHAR(100),
-    frequency           VARCHAR(20),
-    higher_is_better    BOOLEAN,
-    description         TEXT,
-    is_active           BOOLEAN         NOT NULL DEFAULT TRUE,
-    created_at          TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
-    updated_at          TIMESTAMPTZ     NOT NULL DEFAULT NOW()
-);
+-- ============================================================
+-- FACT: INGESTION AUDIT
+-- Tracks pipeline execution across stages
+-- ============================================================
 
-CREATE TABLE IF NOT EXISTS warehouse.dim_source (
-    source_key      SERIAL          PRIMARY KEY,
-    source_name     VARCHAR(100)    NOT NULL UNIQUE,
-    source_url      VARCHAR(500),
-    trust_tier      SMALLINT        NOT NULL DEFAULT 1
-                        CHECK (trust_tier BETWEEN 1 AND 3),
-    description     TEXT,
-    is_active       BOOLEAN         NOT NULL DEFAULT TRUE,
-    created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW()
-);
+CREATE TABLE IF NOT EXISTS warehouse.fact_ingestion_audit (
+    audit_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
-CREATE TABLE IF NOT EXISTS warehouse.dim_date (
-    date_key        INTEGER         PRIMARY KEY,
-    full_date       DATE            NOT NULL UNIQUE,
-    year            SMALLINT        NOT NULL,
-    quarter         SMALLINT        NOT NULL,
-    month           SMALLINT        NOT NULL,
-    month_name      VARCHAR(20)     NOT NULL,
-    day_of_month    SMALLINT        NOT NULL,
-    day_of_week     SMALLINT        NOT NULL,
-    day_name        VARCHAR(20)     NOT NULL,
-    week_of_year    SMALLINT        NOT NULL,
-    is_weekend      BOOLEAN         NOT NULL,
-    is_year_end     BOOLEAN         NOT NULL
+    -- Metadata
+    run_ts             TIMESTAMP DEFAULT NOW(),
+
+    -- Source reference
+    source_key         INT,
+
+    -- Pipeline tracking
+    pipeline_stage     TEXT NOT NULL,
+
+    -- Metrics
+    rows_fetched       INT,
+    rows_staged        INT,
+    rows_loaded        INT,
+    rows_rejected      INT,
+    rows_revised       INT,
+
+    -- Status
+    status             TEXT,
+    error_message      TEXT,
+
+    -- Performance
+    duration_seconds   NUMERIC,
+
+    -- Constraints
+    CONSTRAINT fk_audit_source
+        FOREIGN KEY (source_key)
+        REFERENCES warehouse.dim_source (source_key)
 );

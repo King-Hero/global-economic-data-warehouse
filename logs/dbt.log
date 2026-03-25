@@ -1,0 +1,40 @@
+[0m18:50:20.256527 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000016A9B1770E0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000016A9F35CE10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000016A9F35D310>]}
+
+
+============================== 18:50:20.263075 | 81ea819d-f8ff-4a0a-a5fb-ec35eda0fa26 ==============================
+[0m18:50:20.263075 [info ] [MainThread]: Running with dbt=1.7.0
+[0m18:50:20.263836 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptions(include=[], exclude=[])', 'target_path': 'None', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'profiles_dir': 'C:\\Users\\alex-\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'use_colors': 'True', 'invocation_command': 'dbt init gedw_dbt', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m18:50:20.264438 [warn ] [MainThread]: [ConfigFolderDirectory]: Unable to parse dict {'dir': WindowsPath('C:/Users/alex-/.dbt')}
+[0m18:50:20.265007 [info ] [MainThread]: Creating dbt configuration folder at 
+[0m18:50:20.266927 [debug] [MainThread]: Starter project path: C:\Users\alex-\AppData\Local\Programs\Python\Python314\Lib\site-packages\dbt\include\starter_project
+[0m18:50:20.290192 [info ] [MainThread]: 
+Your new dbt project "gedw_dbt" was created!
+
+For more information on how to configure the profiles.yml file,
+please consult the dbt documentation here:
+
+  https://docs.getdbt.com/docs/configure-your-profile
+
+One more thing:
+
+Need help? Don't hesitate to reach out to us via GitHub issues or on Slack:
+
+  https://community.getdbt.com/
+
+Happy modeling!
+
+[0m18:50:20.290929 [info ] [MainThread]: Setting up your profile.
+[0m18:50:38.853954 [info ] [MainThread]: Profile gedw_dbt written to C:\Users\alex-\.dbt\profiles.yml using target's sample configuration. Once updated, you'll be able to start developing with dbt.
+[0m18:50:38.855092 [debug] [MainThread]: Command `dbt init` succeeded at 18:50:38.854934 after 18.63 seconds
+[0m18:50:38.855404 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000016A9E275220>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000016A9F3FCA70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000016A9E262140>]}
+[0m18:50:38.855715 [debug] [MainThread]: Flushing usage events
+[0m19:32:29.756868 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000177716C4AD0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001777454FED0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001777454FD90>]}
+
+
+============================== 19:32:29.764521 | 200b1bfe-a7ad-4236-9684-b5ce87e16101 ==============================
+[0m19:32:29.764521 [info ] [MainThread]: Running with dbt=1.7.0
+[0m19:32:29.765637 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptions(include=[], exclude=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\alex-\\.dbt', 'use_colors': 'True', 'indirect_selection': 'eager', 'invocation_command': 'dbt init gedw_dbt', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m19:32:29.769722 [info ] [MainThread]: A project called gedw_dbt already exists here.
+[0m19:32:29.770831 [debug] [MainThread]: Command `dbt init` succeeded at 19:32:29.770600 after 0.10 seconds
+[0m19:32:29.771263 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001777340FE10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001777459CA70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000017774581BF0>]}
+[0m19:32:29.771674 [debug] [MainThread]: Flushing usage events

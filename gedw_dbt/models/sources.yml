@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: warehouse
+    schema: warehouse
+    tables:
+      - name: fact_macro_observation
+      - name: dim_country
+      - name: dim_indicator
+      - name: dim_source
+      - name: dim_date

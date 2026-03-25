@@ -1,0 +1,47 @@
+version: 2
+
+models:
+  - name: mart_annual_snapshot
+    description: Annual observations from all sources. Cross-source comparable layer.
+    columns:
+      - name: iso3
+        tests:
+          - not_null
+      - name: canonical_code
+        tests:
+          - not_null
+      - name: source_name
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['world_bank', 'imf', 'fred']
+      - name: year
+        tests:
+          - not_null
+
+  - name: mart_latest_by_country
+    description: Most recent non-null value per country, indicator, and source.
+    columns:
+      - name: iso3
+        tests:
+          - not_null
+      - name: value
+        tests:
+          - not_null
+
+  - name: mart_fred_monthly
+    description: High-frequency US macro signals from FRED at monthly grain.
+    columns:
+      - name: canonical_code
+        tests:
+          - not_null
+      - name: full_date
+        tests:
+          - not_null
+
+  - name: mart_source_discrepancy
+    description: Rows where World Bank and IMF disagree on the same indicator.
+    columns:
+      - name: absolute_difference
+        tests:
+          - not_null
