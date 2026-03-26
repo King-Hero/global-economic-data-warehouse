@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from contextlib import contextmanager
 
-import psycopg
+import psycopg2
 from dotenv import load_dotenv
 
 from src.utils.logger import get_logger
@@ -14,7 +14,7 @@ logger = get_logger(__name__)
 
 
 def get_connection():
-    return psycopg.connect(
+    return psycopg2.connect(
         host=os.getenv("POSTGRES_HOST"),
         port=os.getenv("POSTGRES_PORT"),
         dbname=os.getenv("POSTGRES_DB"),
