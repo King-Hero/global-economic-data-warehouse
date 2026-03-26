@@ -68,6 +68,8 @@ jobs:
           EOF
 
       - name: Run DDL + pipeline
+        env:
+          PGPASSWORD: mypassword
         run: |
           psql -U postgres -d gedw -h localhost -f sql/ddl/00_schemas.sql
           psql -U postgres -d gedw -h localhost -f sql/ddl/01_staging.sql
