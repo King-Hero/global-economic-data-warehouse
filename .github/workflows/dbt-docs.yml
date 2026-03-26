@@ -18,7 +18,7 @@ jobs:
         image: postgres:15
         env:
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: yourpassword
+          POSTGRES_PASSWORD: mypassword
           POSTGRES_DB: gedw
         ports:
           - 5432:5432
@@ -33,7 +33,7 @@ jobs:
       POSTGRES_PORT: 5432
       POSTGRES_DB: gedw
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: yourpassword
+      POSTGRES_PASSWORD: mypassword
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
 
     steps:
@@ -63,7 +63,7 @@ jobs:
           POSTGRES_PORT=5432
           POSTGRES_DB=gedw
           POSTGRES_USER=postgres
-          POSTGRES_PASSWORD=yourpassword
+          POSTGRES_PASSWORD=mypassword
           FRED_API_KEY=${FRED_API_KEY}
           EOF
 
@@ -89,7 +89,7 @@ jobs:
                 host: localhost
                 port: 5432
                 user: postgres
-                password: yourpassword
+                password: mypassword
                 dbname: gedw
                 schema: marts
                 threads: 4
