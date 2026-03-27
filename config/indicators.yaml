@@ -1,171 +1,145 @@
 indicators:
-
-  # =========================
-  # World Bank Indicators
-  # =========================
-
   - canonical_code: GDP_GROWTH_ANNUAL
-    canonical_name: GDP Growth (Annual %)
-    category: growth
-    unit: percent
-    frequency: annual
+    canonical_name: GDP Growth Annual
+    category: Growth
+    unit: PERCENT
+    higher_is_better: true
     sources:
-      world_bank:
-        source_code: NY.GDP.MKTP.KD.ZG
-
-  - canonical_code: GDP_PER_CAPITA_USD
-    canonical_name: GDP per Capita (USD)
-    category: growth
-    unit: usd
-    frequency: annual
-    sources:
-      world_bank:
-        source_code: NY.GDP.PCAP.CD
+      - source_name: world_bank
+        source_indicator_code: NY.GDP.MKTP.KD.ZG
+      - source_name: imf
+        source_indicator_code: NGDP_RPCH
 
   - canonical_code: INFLATION_CPI_ANNUAL
-    canonical_name: Inflation (CPI, Annual %)
-    category: inflation
-    unit: percent
-    frequency: annual
+    canonical_name: Inflation CPI Annual
+    category: Prices
+    unit: PERCENT
+    higher_is_better: false
     sources:
-      world_bank:
-        source_code: FP.CPI.TOTL.ZG
+      - source_name: world_bank
+        source_indicator_code: FP.CPI.TOTL.ZG
+      - source_name: imf
+        source_indicator_code: PCPIPCH
 
   - canonical_code: UNEMPLOYMENT_RATE
-    canonical_name: Unemployment Rate (%)
-    category: labor
-    unit: percent
-    frequency: annual
+    canonical_name: Unemployment Rate
+    category: Labour
+    unit: PERCENT
+    higher_is_better: false
     sources:
-      world_bank:
-        source_code: SL.UEM.TOTL.ZS
+      - source_name: world_bank
+        source_indicator_code: SL.UEM.TOTL.ZS
+      - source_name: imf
+        source_indicator_code: LUR
+
+  - canonical_code: GDP_PER_CAPITA_USD
+    canonical_name: GDP Per Capita USD
+    category: Growth
+    unit: USD
+    higher_is_better: true
+    sources:
+      - source_name: world_bank
+        source_indicator_code: NY.GDP.PCAP.CD
+      - source_name: imf
+        source_indicator_code: NGDPDPC
+
+  - canonical_code: FDI_INFLOWS_PCT_GDP
+    canonical_name: FDI Inflows Percent of GDP
+    category: External
+    unit: PERCENT
+    higher_is_better: true
+    sources:
+      - source_name: world_bank
+        source_indicator_code: BX.KLT.DINV.WD.GD.ZS
 
   - canonical_code: CURRENT_ACCOUNT_PCT_GDP
-    canonical_name: Current Account (% of GDP)
-    category: external
-    unit: percent
-    frequency: annual
+    canonical_name: Current Account Percent of GDP
+    category: External
+    unit: PERCENT
+    higher_is_better: true
     sources:
-      world_bank:
-        source_code: BN.CAB.XOKA.GD.ZS
+      - source_name: world_bank
+        source_indicator_code: BN.CAB.XOKA.GD.ZS
+      - source_name: imf
+        source_indicator_code: BCA_NGDPD
 
-  # =========================
-  # IMF Indicators (NEW)
-  # =========================
+  - canonical_code: TRADE_PCT_GDP
+    canonical_name: Trade Percent of GDP
+    category: External
+    unit: PERCENT
+    higher_is_better: true
+    sources:
+      - source_name: world_bank
+        source_indicator_code: NE.TRD.GNFS.ZS
 
   - canonical_code: FISCAL_BALANCE_PCT_GDP
-    canonical_name: Fiscal Balance (% of GDP)
-    category: fiscal
-    unit: percent
-    frequency: annual
+    canonical_name: Fiscal Balance Percent of GDP
+    category: Fiscal
+    unit: PERCENT
+    higher_is_better: true
     sources:
-      imf:
-        source_code: GGXONLB_NGDP
+      - source_name: imf
+        source_indicator_code: GGXCNL_NGDP
 
   - canonical_code: GROSS_PUBLIC_DEBT_PCT_GDP
-    canonical_name: Gross Public Debt (% of GDP)
-    category: fiscal
-    unit: percent
-    frequency: annual
+    canonical_name: Gross Public Debt Percent of GDP
+    category: Fiscal
+    unit: PERCENT
+    higher_is_better: false
     sources:
-      imf:
-        source_code: GGXWDG_NGDP
+      - source_name: imf
+        source_indicator_code: GGXWDG_NGDP
 
-  # =========================
-  # FRED Indicators
-  # =========================
-
-  - canonical_code: FED_FUNDS_RATE
-    canonical_name: Federal Funds Rate
-    category: monetary
-    unit: percent
-    frequency: monthly
+  - canonical_code: INTEREST_RATE_POLICY
+    canonical_name: Policy Interest Rate
+    category: Monetary
+    unit: PERCENT
+    higher_is_better: null
     sources:
-      fred:
-        source_code: FEDFUNDS
+      - source_name: fred
+        source_indicator_code: FEDFUNDS
 
-  - canonical_code: CPI_ALL_URBAN
-    canonical_name: CPI (All Urban Consumers)
-    category: inflation
-    unit: index
-    frequency: monthly
+  - canonical_code: US_CPI_INDEX
+    canonical_name: US CPI Index
+    category: Prices
+    unit: INDEX
+    higher_is_better: false
     sources:
-      fred:
-        source_code: CPIAUCSL
+      - source_name: fred
+        source_indicator_code: CPIAUCSL
 
-  - canonical_code: UNEMPLOYMENT_RATE_US
-    canonical_name: US Unemployment Rate
-    category: labor
-    unit: percent
-    frequency: monthly
+  - canonical_code: US_TREASURY_10Y
+    canonical_name: US Treasury 10Y Yield
+    category: Rates
+    unit: PERCENT
+    higher_is_better: null
     sources:
-      fred:
-        source_code: UNRATE
+      - source_name: fred
+        source_indicator_code: GS10
 
-  - canonical_code: REAL_GDP
-    canonical_name: Real GDP
-    category: growth
-    unit: usd
-    frequency: quarterly
+  - canonical_code: US_GDP_NOMINAL_QTR
+    canonical_name: US GDP Nominal Quarterly
+    category: Growth
+    unit: BILLIONS_USD
+    higher_is_better: true
     sources:
-      fred:
-        source_code: GDPC1
+      - source_name: fred
+        source_indicator_code: GDP
 
-  - canonical_code: INDUSTRIAL_PRODUCTION
-    canonical_name: Industrial Production Index
-    category: growth
-    unit: index
-    frequency: monthly
+  - canonical_code: US_M2_MONEY_SUPPLY
+    canonical_name: US M2 Money Supply
+    category: Monetary
+    unit: BILLIONS_USD
+    higher_is_better: null
     sources:
-<<<<<<< HEAD
+      - source_name: fred
+        source_indicator_code: M2SL
+
+  - canonical_code: YIELD_SPREAD_10Y2Y
+    canonical_name: Yield Spread 10Y Minus 2Y
+    category: Rates
+    unit: PERCENT
+    higher_is_better: true
+    sources:
       - source_name: fred
         source_indicator_code: T10Y2Y
-=======
-      fred:
-        source_code: INDPRO
-
-  - canonical_code: RETAIL_SALES
-    canonical_name: Retail Sales
-    category: consumption
-    unit: usd
-    frequency: monthly
-    sources:
-      fred:
-        source_code: RSAFS
-
-  - canonical_code: TEN_YEAR_TREASURY
-    canonical_name: 10-Year Treasury Yield
-    category: monetary
-    unit: percent
-    frequency: daily
-    sources:
-      fred:
-        source_code: DGS10
-
-  - canonical_code: M2_MONEY_SUPPLY
-    canonical_name: M2 Money Supply
-    category: monetary
-    unit: usd
-    frequency: monthly
-    sources:
-      fred:
-        source_code: M2SL
-
-  - canonical_code: PERSONAL_CONSUMPTION
-    canonical_name: Personal Consumption Expenditures
-    category: consumption
-    unit: usd
-    frequency: monthly
-    sources:
-      fred:
-        source_code: PCE
-
-  - canonical_code: HOUSING_STARTS
-    canonical_name: Housing Starts
-    category: housing
-    unit: units
-    frequency: monthly
-    sources:
-      fred:
-        source_code: HOUST
->>>>>>> 659ae9b (fix: expand indicator registry to 17 canonical indicators)
