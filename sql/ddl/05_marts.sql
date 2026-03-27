@@ -76,55 +76,29 @@ ORDER BY i.canonical_code, d.full_date;
 
 --DROP VIEW marts.mart_source_discrepancy;
 CREATE OR REPLACE VIEW marts.mart_source_discrepancy AS
-WITH paired AS (
-    SELECT
-        c.country_name,
-        c.iso3,
-        i.canonical_name,
-        i.canonical_code,
-        d.year,
-        NULLIF(wb.value::text, 'NaN')::numeric AS world_bank_value_clean,
-        NULLIF(imf.value::text, 'NaN')::numeric AS imf_value_clean,
-        i.unit
-    FROM warehouse.fact_macro_observation wb
-    JOIN warehouse.fact_macro_observation imf
-        ON wb.country_key   = imf.country_key
-       AND wb.indicator_key = imf.indicator_key
-       AND wb.date_key      = imf.date_key
-    JOIN warehouse.dim_country   c  ON wb.country_key   = c.country_key
-    JOIN warehouse.dim_indicator i  ON wb.indicator_key = i.indicator_key
-    JOIN warehouse.dim_date      d  ON wb.date_key      = d.date_key
-    JOIN warehouse.dim_source    s1 ON wb.source_key    = s1.source_key
-    JOIN warehouse.dim_source    s2 ON imf.source_key   = s2.source_key
-    WHERE s1.source_name = 'world_bank'
-      AND s2.source_name = 'imf'
-      AND wb.value IS NOT NULL
-      AND imf.value IS NOT NULL
-	  AND wb.value::text = 'NaN'
-      AND imf.value::text = 'NaN'
-),
-filtered AS (
-    SELECT
-        country_name,
-        iso3,
-        canonical_name,
-        canonical_code,
-        year,
-        world_bank_value_clean,
-        imf_value_clean,
-        unit
-    FROM paired
-    WHERE world_bank_value_clean IS NOT NULL
-      AND imf_value_clean IS NOT NULL
-)
 SELECT
-    country_name,
-    iso3,
-    canonical_name,
-    canonical_code,
-    year,
-    world_bank_value_clean AS world_bank_value,
-    imf_value_clean AS imf_value,
-    ROUND(ABS(world_bank_value_clean - imf_value_clean), 4) AS absolute_difference,
-    unit
-FROM filtered;
+    c.country_name,
+    c.iso3,
+    i.canonical_name,
+    i.canonical_code,
+    d.year,
+    wb.value AS world_bank_value,
+    imf.value AS imf_value,
+    ROUND(ABS(wb.value - imf.value), 4) AS absolute_difference,
+    i.unit
+FROM warehouse.fact_macro_observation wb
+JOIN warehouse.fact_macro_observation imf
+    ON wb.country_key   = imf.country_key
+   AND wb.indicator_key = imf.indicator_key
+   AND wb.date_key      = imf.date_key
+JOIN warehouse.dim_country   c  ON wb.country_key   = c.country_key
+JOIN warehouse.dim_indicator i  ON wb.indicator_key = i.indicator_key
+JOIN warehouse.dim_date      d  ON wb.date_key      = d.date_key
+JOIN warehouse.dim_source    s1 ON wb.source_key    = s1.source_key
+JOIN warehouse.dim_source    s2 ON imf.source_key   = s2.source_key
+WHERE s1.source_name = 'world_bank'
+  AND s2.source_name = 'imf'
+  AND wb.value IS NOT NULL
+  AND imf.value IS NOT NULL
+  AND LOWER(TRIM(wb.value::text)) <> 'nan'
+  AND LOWER(TRIM(imf.value::text)) <> 'nan';

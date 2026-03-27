@@ -4,10 +4,11 @@ SELECT
     c.country_name,
     c.iso3,
     i.canonical_name,
+    i.canonical_code,
     d.year,
-    wb.value  AS world_bank_value,
+    wb.value AS world_bank_value,
     imf.value AS imf_value,
-    ROUND(ABS(wb.value - imf.value)::numeric, 4) AS absolute_difference,
+    ROUND(ABS(wb.value - imf.value), 4) AS absolute_difference,
     i.unit
 FROM {{ source('warehouse', 'fact_macro_observation') }} wb
 JOIN {{ source('warehouse', 'fact_macro_observation') }} imf
@@ -21,6 +22,7 @@ JOIN {{ source('warehouse', 'dim_source') }}    s1 ON wb.source_key    = s1.sour
 JOIN {{ source('warehouse', 'dim_source') }}    s2 ON imf.source_key   = s2.source_key
 WHERE s1.source_name = 'world_bank'
   AND s2.source_name = 'imf'
-  AND wb.value  IS NOT NULL
+  AND wb.value IS NOT NULL
   AND imf.value IS NOT NULL
-  AND ABS(wb.value - imf.value) > 0.01
+  AND LOWER(TRIM(wb.value::text)) <> 'nan'
+  AND LOWER(TRIM(imf.value::text)) <> 'nan'
