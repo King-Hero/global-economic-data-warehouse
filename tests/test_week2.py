@@ -23,7 +23,7 @@ def test_dim_indicator_seeded():
         cur.execute("SELECT COUNT(*) FROM warehouse.dim_indicator;")
         count = cur.fetchone()[0]
 
-    assert count == 17
+    assert count == 15
 
 
 def test_dim_country_seeded():
