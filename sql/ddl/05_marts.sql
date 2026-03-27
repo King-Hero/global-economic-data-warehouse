@@ -74,7 +74,7 @@ WHERE s.source_name = 'fred'
 ORDER BY i.canonical_code, d.full_date;
 
 
-DROP VIEW marts.mart_source_discrepancy;
+--DROP VIEW marts.mart_source_discrepancy;
 CREATE OR REPLACE VIEW marts.mart_source_discrepancy AS
 WITH paired AS (
     SELECT
