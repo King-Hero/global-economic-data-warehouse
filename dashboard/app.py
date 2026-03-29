@@ -212,7 +212,7 @@ def page_market_intelligence(
 ):
     st.title("Market Opportunity Scanner")
     st.caption(
-        "For strategy teams: identify attractive expansion markets and flag markets with elevated macro risk."
+        "Identify attractive expansion markets and flag markets with elevated macro risk."
     )
 
     scores = build_scores(annual_df)
@@ -336,7 +336,7 @@ def page_system_health(
 ):
     st.title("Data & System Health")
     st.caption(
-        "For technical teams: confirm the warehouse is healthy, data is loading, and source differences are visible."
+        "Confirm the warehouse is healthy, data is loading, and source differences are visible."
     )
 
     latest_audit = audit_df.iloc[0] if not audit_df.empty else None
