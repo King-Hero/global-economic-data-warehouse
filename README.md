@@ -2,194 +2,471 @@
 
 ![Tests](https://github.com/King-Hero/global-economic-data-warehouse/actions/workflows/test.yml/badge.svg)
 
-A production-style data warehouse that ingests macroeconomic data from three
-authoritative sources — World Bank, IMF, and FRED — standardises it into a
-canonical dimensional schema, and loads it into a PostgreSQL star schema for
-structured analytics.
+A production-style economic intelligence platform that ingests macroeconomic data from multiple authoritative sources, standardises it into a canonical warehouse model, and serves decision-ready views for strategy and technical stakeholders.
 
-Built as a portfolio project demonstrating end-to-end data engineering: API
-ingestion, canonical transformation, dimensional modelling, surrogate key
-resolution, audit logging, data quality validation, and a layered marts
-architecture.
+This project is built to answer two business questions:
+
+- **Where should we expand?**
+- **Which markets are risky?**
+
+It does that through a layered architecture spanning ingestion, staging, warehouse modelling, marts, data quality checks, dbt documentation, CI/CD, and a Streamlit product layer.
+
+---
+
+## What this project is
+
+GEDW is a **multi-source macroeconomic intelligence platform** built on:
+
+- **World Bank** for broad structural country indicators
+- **IMF** for macro forecasts and fiscal indicators
+- **FRED** for higher-frequency US market and monetary signals
+
+It is designed as a portfolio-grade system that demonstrates:
+
+- data engineering
+- analytics engineering
+- dimensional modelling
+- pipeline observability
+- data quality validation
+- decision-product design
+
+---
+
+## Core product
+
+### Market Opportunity Scanner
+
+The product layer is designed for two audiences:
+
+#### 1. Strategy team
+Used to identify:
+- high-opportunity markets
+- high-risk markets
+- macro drivers behind attractiveness and risk
+
+#### 2. Technical team
+Used to confirm:
+- the warehouse is loading correctly
+- source discrepancies are visible
+- audit trails and pipeline health are intact
+
+---
+
+## Business questions
+
+### Strategy team
+- Which markets show the strongest combination of growth and stability?
+- Which markets carry elevated inflation, debt, or external balance risk?
+- Where should the business prioritise expansion?
+
+### Technical team
+- Is the warehouse loading reliably?
+- Are source-level discrepancies visible and explainable?
+- Are marts, dbt models, and pipeline audits functioning correctly?
+
+## Architecture
+
+```text
+World Bank API ─┐
+IMF API        ─┼──> Raw JSON files
+FRED API       ─┘
+
+Raw Layer
+   ↓
+Staging Layer (canonical schema)
+   ↓
+Warehouse Layer (dimensions + facts)
+   ↓
+Marts Layer (decision-ready views)
+   ↓
+dbt models + quality checks
+   ↓
+Streamlit product layer
+
+## Warehouse Design
+
+### Fact Table
+
+`warehouse.fact_macro_observation`
+
+Grain:
+- One row per **country × indicator × source × date**
+
+Key attributes:
+- `value` → observed macroeconomic value
+- `is_estimate` → indicates projections (primarily IMF)
+- `is_revised` → indicates updated values
+- `frequency` → annual, quarterly, monthly, daily
+- `period_label` → human-readable time reference
+
+---
+
+### Audit Fact
+
+`warehouse.fact_ingestion_audit`
+
+Tracks pipeline execution:
+
+- `rows_fetched`
+- `rows_staged`
+- `rows_loaded`
+- `rows_rejected`
+- `rows_revised`
+- `pipeline_stage`
+- `source`
+- `status`
+- `duration_seconds`
+
+This enables full pipeline observability and validation.
+
+---
+
+### Dimensions
+
+- `warehouse.dim_country`
+- `warehouse.dim_indicator`
+- `warehouse.dim_source`
+- `warehouse.dim_date`
+
+These standardise all incoming data into a consistent analytical structure.
+
+---
+
+## Data Sources
+
+### World Bank
+Used for:
+- GDP growth
+- inflation
+- unemployment
+- current account
+- trade
+- FDI
+- GDP per capita
+
+---
+
+### IMF
+Used for:
+- GDP growth
+- inflation
+- unemployment
+- GDP per capita
+- current account
+- fiscal balance
+- gross public debt
+
+Includes forward-looking projections.
+
+---
+
+### FRED
+Used for:
+- policy rate
+- CPI index
+- 10Y Treasury yield
+- US GDP (quarterly)
+- M2 money supply
+- yield spread (10Y–2Y)
+
+FRED provides higher-frequency macroeconomic signals, primarily for the US.
+
+---
+
+## Canonical Indicators
+
+Indicators are defined in:
+
+config/indicators.yaml
+
+
+This file acts as the **source of truth** for:
+
+- indicator definitions
+- source mappings
+- naming standardisation
+
+Examples include:
+
+- GDP Growth
+- Inflation
+- Unemployment
+- GDP Per Capita
+- Current Account
+- Public Debt
+- Fiscal Balance
+- Policy Rate
+- US CPI
+- US GDP
+- M2
+- Yield Spread
+
+---
+
+## Marts
+
+### `marts.mart_latest_by_country`
+
+Latest available value per:
+- country
+- indicator
+- source
+
+Used for:
+- KPI summaries
+- latest macro snapshot
+- quick decision support
+
+---
+
+### `marts.mart_annual_snapshot`
+
+Clean annual macroeconomic time series.
+
+Used for:
+- trend analysis
+- scoring models
+- cross-country comparisons
+
+---
+
+### `marts.mart_fred_monthly`
+
+Monthly and higher-frequency macro signals.
+
+Used for:
+- market context
+- financial signals
+- macro monitoring
+
+---
+
+### `marts.mart_source_discrepancy`
+
+Compares World Bank vs IMF values.
+
+Fields include:
+- `world_bank_value`
+- `imf_value`
+- `absolute_difference`
+
+Used for:
+- trust validation
+- data reconciliation
+- highlighting inconsistencies
+
+## Product Views
+
+### 1. Market Intelligence
+
+Built for strategy teams.
+
+Includes:
+- Market opportunity vs risk matrix
+- Top expansion markets
+- Highest risk markets
+- Market drilldown
+- Latest macro snapshot
+- Correlation matrix
+- Indicator comparison analysis
+
+This view answers:
+
+- Where should we expand?
+- Which markets are risky?
+
+---
+
+### 2. Data & System Health
+
+Built for technical teams.
+
+Includes:
+- Pipeline status
+- Rows loaded by source and stage
+- Source discrepancy analysis
+- Audit trail
+
+This view answers:
+
+- Is the pipeline working?
+- Can we trust the data?
+
+---
+
+## Scoring Logic
+
+A simple and interpretable scoring model is used.
+
+### Opportunity Score
+Derived from:
+- GDP growth
+- GDP per capita (scaled)
+- unemployment (inverted)
+
+### Risk Score
+Derived from:
+- inflation
+- public debt
+- current account weakness
+
+Markets are classified into:
+- **Expand**
+- **Monitor**
+- **High Risk**
+
+---
+
+## Project Structure
+
+```text
+global-economic-data-warehouse/
+├── config/
+│   └── indicators.yaml
+├── data/
+│   └── raw/
+├── dashboard/
+│   ├── app.py
+│   └── requirements_dashboard.txt
+├── gedw_dbt/
+│   ├── dbt_project.yml
+│   └── models/
+├── pipeline/
+│   └── run_pipeline.py
+├── sql/
+│   ├── ddl/
+│   └── queries/
+├── src/
+│   ├── ingestion/
+│   ├── staging/
+│   ├── warehouse/
+│   ├── quality/
+│   └── utils/
+├── tests/
+├── docs/
+└── README.md
+
+## How to Run Locally
+
+### 1. Start PostgreSQL
+
+Use Docker or your local PostgreSQL instance.
+
+---
+
+### 2. Install dependencies
+
+pip install -r requirements.txt
+
+---
+
+### 3. Configure environment variables
+
+Create a `.env` file in the root of the project:
+
+POSTGRES_HOST=localhost  
+POSTGRES_PORT=5432  
+POSTGRES_DB=gedw  
+POSTGRES_USER=postgres  
+POSTGRES_PASSWORD=your_password  
+FRED_API_KEY=your_fred_api_key  
+
+---
+
+### 4. Run DDL
+
+psql -U postgres -d gedw -h localhost -f sql/ddl/00_schemas.sql  
+psql -U postgres -d gedw -h localhost -f sql/ddl/01_staging.sql  
+psql -U postgres -d gedw -h localhost -f sql/ddl/02_dimensions.sql  
+psql -U postgres -d gedw -h localhost -f sql/ddl/03_facts.sql  
+psql -U postgres -d gedw -h localhost -f sql/ddl/04_indexes.sql  
+psql -U postgres -d gedw -h localhost -f sql/ddl/05_marts.sql  
+
+---
+
+### 5. Run pipeline
+
+python pipeline/run_pipeline.py  
+
+---
+
+### 6. Run tests
+
+pytest tests/ -v  
+
+---
+
+### 7. Run dbt
+
+cd gedw_dbt  
+dbt debug  
+dbt run  
+dbt test  
+dbt docs generate  
+
+---
+
+### 8. Launch dashboard
+
+streamlit run dashboard/app.py  
+
+---
+
+## CI/CD
+
+GitHub Actions workflows handle:
+
+- database setup  
+- pipeline execution  
+- test execution  
+- dbt runs and tests  
+- documentation generation  
 
 ---
 
 ## Documentation
 
-dbt docs and lineage graph:
+dbt documentation:
+
 https://king-hero.github.io/global-economic-data-warehouse/
 
 ---
 
-## Architecture
+## Status
 
-### Data flow
-World Bank API → Raw JSON → Staging (canonical schema) → Warehouse (star schema) → Marts
+The system currently includes:
 
-IMF DataMapper API → Raw JSON → Staging → Warehouse → Marts
-
-FRED API → Raw JSON → Staging → Warehouse → Marts
-
-### Layer definitions
-| Layer | Location | Purpose |
-|---|---|---|
-| Raw | data/raw/ | Immutable source files. Never modified after write. |
-| Staging | staging.stg_observations | Canonical schema. Validated. Source-agnostic. |
-| Warehouse | warehouse.fact_* + warehouse.dim_* | Star schema. Surrogate keys. Audit trail. |
-| Marts | marts.* | Analytical views. Grain-resolved. Query-ready. |
+- multi-source ingestion  
+- canonical staging layer  
+- dimensional warehouse  
+- marts  
+- discrepancy analysis  
+- dbt integration  
+- quality testing  
+- CI/CD workflows  
+- Streamlit product layer  
 
 ---
 
-## Schema
+## Why This Project Matters
 
-### Fact tables
-- fact_macro_observation — one row per country × indicator × source × date
-- fact_ingestion_audit — one row per pipeline stage per source per run
+Most data projects stop at:
 
-### Dimensions
-- dim_country — 7 sovereign nations + country metadata
-- dim_indicator — 15 canonical economic indicators
-- dim_source — 3 authoritative data sources with trust_tier
-- dim_date — calendar spine 1990–2030
+- a notebook  
+- a dashboard  
+- a model  
 
-### Marts
-- mart_latest_by_country — most recent value per country/indicator/source
-- mart_annual_snapshot — annual observations only, all sources, cross-comparable
-- mart_fred_monthly — high-frequency US macro signals
-- mart_source_discrepancy — rows where World Bank and IMF disagree on the same figure
+This project demonstrates a full **decision-ready data platform** that is:
+
+- reproducible  
+- testable  
+- observable  
+- business-aligned  
 
 ---
-
-## Data sources and indicators
-
-### Sources
-| Source | Coverage | Frequency | Key strength |
-|---|---|---|---|
-| World Bank | 7 countries | Annual | Structural macro: GDP, trade, FDI |
-| IMF WEO | 7 countries | Annual + projections | Fiscal: debt, deficit + forward estimates |
-| FRED | United States | Daily / Monthly / Quarterly | High-frequency: rates, CPI, yields |
-
-### Canonical indicators (15 total)
-| Code | Name | Sources |
-|---|---|---|
-| GDP_GROWTH_ANNUAL | GDP growth (annual %) | WB, IMF |
-| INFLATION_CPI_ANNUAL | Inflation CPI (annual %) | WB, IMF |
-| UNEMPLOYMENT_RATE | Unemployment (% labour force) | WB, IMF, FRED |
-| GDP_PER_CAPITA_USD | GDP per capita (USD) | WB, IMF |
-| FDI_INFLOWS_PCT_GDP | FDI inflows (% GDP) | WB |
-| CURRENT_ACCOUNT_PCT_GDP | Current account (% GDP) | WB, IMF |
-| TRADE_PCT_GDP | Trade openness (% GDP) | WB |
-| FISCAL_BALANCE_PCT_GDP | Fiscal balance (% GDP) | IMF |
-| GROSS_PUBLIC_DEBT_PCT_GDP | Gross public debt (% GDP) | IMF |
-| INTEREST_RATE_POLICY | US federal funds rate (%) | FRED |
-| US_CPI_INDEX | US CPI index level | FRED |
-| US_TREASURY_10Y | US 10-year treasury yield (%) | FRED |
-| US_GDP_NOMINAL_QTR | US GDP nominal quarterly ($B) | FRED |
-| US_M2_MONEY_SUPPLY | US M2 money supply ($B) | FRED |
-| YIELD_SPREAD_10Y2Y | US yield spread 10yr–2yr (%) | FRED |
-
----
-
-## How to run
-
-### Prerequisites
-- Docker
-- Python 3.10+
-- FRED API key (free at https://fred.stlouisfed.org/docs/api/api_key.html)
-
-### Setup
-```bash
-# Start PostgreSQL
-docker run --name gedw -e POSTGRES_PASSWORD=yourpassword -e POSTGRES_DB=gedw -p 5432:5432 -d postgres:15
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your credentials
-
-# Initialise schema
-psql -U postgres -d gedw -h localhost -f sql/ddl/00_schemas.sql
-psql -U postgres -d gedw -h localhost -f sql/ddl/01_staging.sql
-psql -U postgres -d gedw -h localhost -f sql/ddl/02_dimensions.sql
-psql -U postgres -d gedw -h localhost -f sql/ddl/03_facts.sql
-psql -U postgres -d gedw -h localhost -f sql/ddl/04_indexes.sql
-psql -U postgres -d gedw -h localhost -f sql/ddl/05_marts.sql
-
-# Run full pipeline
-python pipeline/run_pipeline.py
-
-# Run tests
-pytest tests/ -v
-```
-
----
-
-## Sample queries
-
-See sql/queries/sample_queries.sql for 9 ready-to-run queries including:
-
-- GDP growth by country, latest 5 years
-- Cross-country inflation comparison
-- Jamaica full macro profile
-- Source discrepancy: where World Bank and IMF disagree
-- US yield curve monthly history
-- Full pipeline audit trail
-
-
-## Key design decisions
-
-### Single fact table with frequency as attribute
-All observations land in one fact table regardless of frequency (daily, monthly,
-quarterly, annual). The frequency column makes the grain explicit. This preserves
-source fidelity — the warehouse is a faithful record of what each source reported.
-Mart views resolve grain for cross-source comparison.
-
-### Canonical indicator registry (indicators.yaml)
-A YAML file maps source-specific codes to canonical codes at runtime. Adding a new
-source or indicator requires only a YAML change — no code changes to the staging
-transform. This is the single source of truth for the indicator catalogue.
-
-### dim_source.trust_tier
-Sources are tiered 1–3 by reliability. Currently all three sources are tier 1
-(official primary sources). The column exists to support weighted analysis in
-downstream models where source credibility matters.
-
-### is_estimate flag
-IMF publishes World Economic Outlook projections for future years alongside
-historical actuals in the same API response. The is_estimate flag distinguishes
-observed data from forward projections so analysts cannot accidentally treat
-a forecast as an actual.
-
-### fact_ingestion_audit as a first-class table
-Every pipeline run writes structured audit records per source per stage
-(INGEST, STAGE, WAREHOUSE). The audit table is queryable — pipeline health
-is observable through SQL, not log files.
-
-### Idempotent pipeline
-The pipeline can be re-run safely. Dimension seeding uses ON CONFLICT DO NOTHING.
-Fact loading uses ON CONFLICT DO UPDATE with is_revised detection. Staging uses
-duplicate checking before insert. Re-running produces the same state, not duplicates.
-
-## Project Structure
-
-global-economic-data-warehouse/
-├── config/indicators.yaml        Canonical indicator registry
-├── data/raw/                     Immutable raw API responses (gitignored)
-├── src/
-│   ├── ingestion/                API fetch scripts (one per source)
-│   ├── staging/                  Transform and validate to canonical schema
-│   ├── warehouse/                Dimension seeding and fact load
-│   └── utils/                    Shared logger and DB connection
-├── sql/
-│   ├── ddl/                      Schema creation scripts (run in order 00-05)
-│   └── queries/                  Sample analytical queries
-├── pipeline/run_pipeline.py      End-to-end orchestrator
-└── tests/                        Pytest validation suite (46 tests)
 
 ## Author
 
-Michael-Alexander McPherson
-Senior Data Analyst | Data Engineer | BI Leader
-github.com/King-Hero
+Michael-Alexander McPherson  
+Senior Data Analyst | Data Science & Data Platform Builder  
+GitHub: https://github.com/King-Hero

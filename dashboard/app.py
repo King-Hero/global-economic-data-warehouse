@@ -19,6 +19,32 @@ st.set_page_config(
 
 
 # =========================
+# DISPLAY LABELS
+# =========================
+DISPLAY_NAME_MAP = {
+    "GDP Growth Annual": "GDP Growth",
+    "Inflation CPI Annual": "Inflation",
+    "Unemployment Rate": "Unemployment",
+    "GDP Per Capita USD": "GDP Per Capita",
+    "Current Account Percent of GDP": "Current Account",
+    "Gross Public Debt Percent of GDP": "Public Debt",
+    "Fiscal Balance Percent of GDP": "Fiscal Balance",
+    "Trade Percent of GDP": "Trade",
+    "FDI Inflows Percent of GDP": "FDI Inflows",
+    "Policy Interest Rate": "Policy Rate",
+    "US CPI Index": "US CPI",
+    "US Treasury 10Y Yield": "US 10Y Yield",
+    "US GDP Nominal Quarterly": "US GDP",
+    "US M2 Money Supply": "US M2",
+    "Yield Spread 10Y Minus 2Y": "Yield Spread 10Y–2Y",
+}
+
+
+def pretty_name(name: str) -> str:
+    return DISPLAY_NAME_MAP.get(name, name)
+
+
+# =========================
 # CONNECTION
 # =========================
 def get_engine():
@@ -120,10 +146,26 @@ def latest_per_country_indicator(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def clean_snapshot(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.dropna(subset=["value"]).copy()
+
+    source_priority = {"world_bank": 1, "imf": 2, "fred": 3}
+    df["source_rank"] = df["source_name"].map(source_priority).fillna(99)
+
+    df = (
+        df.sort_values(["canonical_name", "source_rank", "year"])
+        .groupby("canonical_name", as_index=False)
+        .head(1)
+        .copy()
+    )
+
+    df["display_name"] = df["canonical_name"].apply(pretty_name)
+    return df
+
+
 def build_scores(annual_df: pd.DataFrame) -> pd.DataFrame:
     latest = latest_per_country_indicator(annual_df)
 
-    # Prefer WB for structural indicators, fall back to IMF where WB not available
     preferred_order = {"world_bank": 1, "imf": 2, "fred": 3}
     latest["source_rank"] = latest["source_name"].map(preferred_order).fillna(99)
 
@@ -141,27 +183,20 @@ def build_scores(annual_df: pd.DataFrame) -> pd.DataFrame:
         aggfunc="first",
     ).reset_index()
 
-    # Opportunity components
     pivot["growth_component"] = pivot.get("GDP Growth Annual", 0).fillna(0)
     pivot["income_component"] = pivot.get("GDP Per Capita USD", 0).fillna(0)
     pivot["employment_component"] = -pivot.get("Unemployment Rate", 0).fillna(0)
 
-    # Risk components
     pivot["inflation_component"] = pivot.get("Inflation CPI Annual", 0).fillna(0)
     pivot["debt_component"] = pivot.get("Gross Public Debt Percent of GDP", 0).fillna(0)
     pivot["external_component"] = -pivot.get("Current Account Percent of GDP", 0).fillna(0)
 
-    # Normalize broad-scale metrics
-    if "income_component" in pivot:
-        income = pivot["income_component"].astype(float)
-        if income.max() != income.min():
-            pivot["income_component_scaled"] = ((income - income.min()) / (income.max() - income.min())) * 10
-        else:
-            pivot["income_component_scaled"] = 0.0
+    income = pivot["income_component"].astype(float)
+    if income.max() != income.min():
+        pivot["income_component_scaled"] = ((income - income.min()) / (income.max() - income.min())) * 10
     else:
         pivot["income_component_scaled"] = 0.0
 
-    # Scores
     pivot["opportunity_score"] = (
         pivot["growth_component"] * 0.5
         + pivot["income_component_scaled"] * 0.3
@@ -174,7 +209,6 @@ def build_scores(annual_df: pd.DataFrame) -> pd.DataFrame:
         + pivot["external_component"] * 0.20
     )
 
-    # Labels
     opp_q75 = pivot["opportunity_score"].quantile(0.75)
     risk_q75 = pivot["risk_score"].quantile(0.75)
 
@@ -185,7 +219,6 @@ def build_scores(annual_df: pd.DataFrame) -> pd.DataFrame:
     ] = "Expand"
     pivot.loc[pivot["risk_score"] >= risk_q75, "market_label"] = "High Risk"
 
-    # Keep key metrics
     keep_cols = [
         "country_name",
         "opportunity_score",
@@ -200,6 +233,46 @@ def build_scores(annual_df: pd.DataFrame) -> pd.DataFrame:
     ]
     keep_cols = [c for c in keep_cols if c in pivot.columns]
     return pivot[keep_cols].copy()
+
+
+def build_correlation_df(annual_df: pd.DataFrame) -> pd.DataFrame:
+    latest = (
+        annual_df.dropna(subset=["value"])
+        .sort_values(["country_name", "canonical_name", "year"])
+        .groupby(["country_name", "canonical_name"], as_index=False)
+        .tail(1)
+    )
+
+    pivot = latest.pivot_table(
+        index="country_name",
+        columns="canonical_name",
+        values="value",
+    )
+
+    pivot = pivot.dropna(axis=1, how="all")
+    pivot = pivot.rename(columns={c: pretty_name(c) for c in pivot.columns})
+    return pivot
+
+
+def get_top_correlations(corr_matrix: pd.DataFrame) -> pd.DataFrame:
+    corr_pairs = (
+        corr_matrix.rename_axis(index="indicator_x", columns="indicator_y")
+        .stack()
+        .reset_index(name="correlation")
+    )
+
+    corr_pairs = corr_pairs[
+        corr_pairs["indicator_x"] != corr_pairs["indicator_y"]
+    ].copy()
+
+    corr_pairs["abs_corr"] = corr_pairs["correlation"].abs()
+    corr_pairs["pair_key"] = corr_pairs.apply(
+        lambda r: tuple(sorted([r["indicator_x"], r["indicator_y"]])),
+        axis=1,
+    )
+    corr_pairs = corr_pairs.drop_duplicates(subset="pair_key").drop(columns="pair_key")
+
+    return corr_pairs.sort_values("abs_corr", ascending=False)
 
 
 # =========================
@@ -236,7 +309,7 @@ def page_market_intelligence(
         size="GDP Per Capita USD" if "GDP Per Capita USD" in scores.columns else None,
         title="Markets with higher opportunity and lower risk are more attractive",
     )
-    fig.update_layout(xaxis_title="Risk Score", yaxis_title="Opportunity Score")
+    fig.update_layout(xaxis_title="Risk Score", yaxis_title="Opportunity Score", height=620)
     st.plotly_chart(fig, use_container_width=True)
 
     left, right = st.columns(2)
@@ -287,15 +360,17 @@ def page_market_intelligence(
     if chart_df.empty:
         st.warning("No data available for this market and metric.")
     else:
+        chart_df["display_name"] = chart_df["canonical_name"].apply(pretty_name)
+
         fig2 = px.line(
             chart_df.sort_values("year"),
             x="year",
             y="value",
             color="source_name",
             markers=True,
-            title=f"{selected_country} — {selected_metric}",
+            title=f"{selected_country} — {pretty_name(selected_metric)}",
         )
-        fig2.update_layout(xaxis_title="", yaxis_title="Value")
+        fig2.update_layout(xaxis_title="", yaxis_title="Value", height=500)
         st.plotly_chart(fig2, use_container_width=True)
 
         latest_values = (
@@ -316,14 +391,84 @@ def page_market_intelligence(
 
     st.subheader("Latest Macro Snapshot")
     latest_country = latest_df[latest_df["country_name"] == selected_country].copy()
-    latest_country = latest_country.sort_values(["canonical_name", "source_name"])
+    latest_country = clean_snapshot(latest_country)
+
     st.dataframe(
         latest_country[
-            ["canonical_name", "source_name", "year", "value", "unit", "is_estimate"]
-        ],
+            ["display_name", "source_name", "year", "value", "unit", "is_estimate"]
+        ].rename(columns={"display_name": "indicator"}),
         use_container_width=True,
         height=340,
     )
+
+    # =========================
+    # CORRELATION ANALYSIS
+    # =========================
+    st.markdown("---")
+    st.subheader("Macro Relationship Analysis")
+
+    corr_df = build_correlation_df(annual_df)
+
+    if not corr_df.empty and corr_df.shape[1] > 2:
+        corr_matrix = corr_df.corr()
+
+        st.markdown("### Correlation Matrix")
+        fig_corr = px.imshow(
+            corr_matrix,
+            text_auto=".2f",
+            color_continuous_scale="RdBu_r",
+            aspect="auto",
+        )
+        fig_corr.update_layout(
+            height=950,
+            margin=dict(l=50, r=50, t=50, b=50),
+        )
+        fig_corr.update_xaxes(tickangle=45)
+        st.plotly_chart(fig_corr, use_container_width=True)
+
+        top_corr = get_top_correlations(corr_matrix).head(10)
+
+        st.markdown("### Strongest Indicator Relationships")
+        st.dataframe(top_corr, use_container_width=True)
+
+        st.markdown("### Compare Two Indicators")
+
+        indicator_options = corr_df.columns.tolist()
+
+        col_x, col_y = st.columns(2)
+
+        with col_x:
+            x_var = st.selectbox(
+                "X-axis indicator",
+                options=indicator_options,
+                index=0,
+                key="corr_x",
+            )
+
+        with col_y:
+            default_y_index = 1 if len(indicator_options) > 1 else 0
+            y_var = st.selectbox(
+                "Y-axis indicator",
+                options=indicator_options,
+                index=default_y_index,
+                key="corr_y",
+            )
+
+        if x_var == y_var:
+            st.warning("Choose two different indicators for comparison.")
+        else:
+            fig_scatter = px.scatter(
+                corr_df,
+                x=x_var,
+                y=y_var,
+                hover_name=corr_df.index,
+                title=f"{x_var} vs {y_var}",
+            )
+            fig_scatter.update_layout(height=560)
+            st.plotly_chart(fig_scatter, use_container_width=True)
+
+    else:
+        st.info("Not enough data to compute correlations.")
 
 
 # =========================
@@ -365,6 +510,7 @@ def page_system_health(
             barmode="group",
             title="Rows Loaded by Source and Stage",
         )
+        fig.update_layout(height=520)
         st.plotly_chart(fig, use_container_width=True)
 
     st.subheader("Largest Source Discrepancies")
@@ -372,22 +518,27 @@ def page_system_health(
         st.info("No discrepancy rows available.")
     else:
         top_discrepancies = discrepancy_df.head(20).copy()
+        top_discrepancies["display_name"] = top_discrepancies["canonical_name"].apply(pretty_name)
+
         fig2 = px.bar(
             top_discrepancies.sort_values("absolute_difference"),
             x="absolute_difference",
             y="country_name",
-            color="canonical_name",
+            color="display_name",
             orientation="h",
             title="Top World Bank vs IMF Differences",
         )
-        fig2.update_layout(xaxis_title="Absolute Difference", yaxis_title="")
+        fig2.update_layout(xaxis_title="Absolute Difference", yaxis_title="", height=620)
         st.plotly_chart(fig2, use_container_width=True)
 
+        display_df = discrepancy_df.copy()
+        display_df["indicator"] = display_df["canonical_name"].apply(pretty_name)
+
         st.dataframe(
-            discrepancy_df[
+            display_df[
                 [
                     "country_name",
-                    "canonical_name",
+                    "indicator",
                     "year",
                     "world_bank_value",
                     "imf_value",
