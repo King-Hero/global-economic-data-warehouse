@@ -70,7 +70,7 @@ Used to confirm:
 World Bank API ─┐
 IMF API        ─┼──> Raw JSON files
 FRED API       ─┘
-```
+
 Raw Layer
    ↓
 Staging Layer (canonical schema)
@@ -82,7 +82,7 @@ Marts Layer (decision-ready views)
 dbt models + quality checks
    ↓
 Streamlit product layer
-
+```
 ## Warehouse Design
 
 ### Fact Table
@@ -345,7 +345,7 @@ global-economic-data-warehouse/
 ├── tests/
 ├── docs/
 └── README.md
-
+```
 ## How to Run Locally
 
 ### 1. Start PostgreSQL
