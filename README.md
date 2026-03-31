@@ -70,7 +70,7 @@ Used to confirm:
 World Bank API ─┐
 IMF API        ─┼──> Raw JSON files
 FRED API       ─┘
-
+```
 Raw Layer
    ↓
 Staging Layer (canonical schema)
