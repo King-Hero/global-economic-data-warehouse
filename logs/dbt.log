@@ -38,3 +38,45 @@ Happy modeling!
 [0m19:32:29.770831 [debug] [MainThread]: Command `dbt init` succeeded at 19:32:29.770600 after 0.10 seconds
 [0m19:32:29.771263 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001777340FE10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001777459CA70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000017774581BF0>]}
 [0m19:32:29.771674 [debug] [MainThread]: Flushing usage events
+[0m14:26:21.658522 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000026428BF4AD0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002642BA63ED0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002642BA63D90>]}
+
+
+============================== 14:26:21.666498 | f3ed2b51-973b-454c-895e-3c5f02f630cf ==============================
+[0m14:26:21.666498 [info ] [MainThread]: Running with dbt=1.7.0
+[0m14:26:21.667542 [debug] [MainThread]: running dbt with arguments {'version_check': 'True', 'no_print': 'None', 'static_parser': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptions(include=[], exclude=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'profiles_dir': 'C:\\Users\\alex-\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'invocation_command': 'dbt build --full-refresh', 'indirect_selection': 'eager', 'use_colors': 'True', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m14:26:21.667991 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path C:\Users\alex-\GitHub-Projects\global-economic-intelligence-system\dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m14:26:21.669553 [debug] [MainThread]: Command `dbt build` failed at 14:26:21.669404 after 0.11 seconds
+[0m14:26:21.669882 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002642BA989D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002642BAB4DD0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002642BA95BF0>]}
+[0m14:26:21.670208 [debug] [MainThread]: Flushing usage events
+[0m14:30:47.508559 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002F595270AD0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002F59811FED0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002F59811FD90>]}
+
+
+============================== 14:30:47.515830 | 50b7c1a5-9b29-41f1-b372-17bbb6536cba ==============================
+[0m14:30:47.515830 [info ] [MainThread]: Running with dbt=1.7.0
+[0m14:30:47.516756 [debug] [MainThread]: running dbt with arguments {'version_check': 'True', 'no_print': 'None', 'static_parser': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptions(include=[], exclude=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\alex-\\.dbt', 'use_colors': 'True', 'indirect_selection': 'eager', 'invocation_command': 'dbt ls --select warehouse.fact_macro_observation', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m14:30:47.517528 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path C:\Users\alex-\GitHub-Projects\global-economic-intelligence-system\dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m14:30:47.518774 [debug] [MainThread]: Command `dbt ls` failed at 14:30:47.518624 after 0.09 seconds
+[0m14:30:47.519078 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002F5981589D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002F598170DD0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002F598155BF0>]}
+[0m14:30:47.519391 [debug] [MainThread]: Flushing usage events
+[0m13:56:16.082749 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000026F51024AD0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000026F52EC3ED0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000026F52EC3D90>]}
+
+
+============================== 13:56:16.100798 | 4532f71c-694e-45bd-b5e9-1cee1fdfe880 ==============================
+[0m13:56:16.100798 [info ] [MainThread]: Running with dbt=1.7.0
+[0m13:56:16.104161 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptions(include=[], exclude=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\alex-\\.dbt', 'use_colors': 'True', 'invocation_command': 'dbt ls --resource-type model', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'log_path': 'logs'}
+[0m13:56:16.105738 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path C:\Users\alex-\GitHub-Projects\global-economic-intelligence-system\dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m13:56:16.108191 [debug] [MainThread]: Command `dbt ls` failed at 13:56:16.107797 after 0.22 seconds
+[0m13:56:16.109527 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000026F53EC89D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000026F53EE8DD0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000026F53EC5BF0>]}
+[0m13:56:16.110839 [debug] [MainThread]: Flushing usage events
