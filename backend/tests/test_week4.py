@@ -6,7 +6,7 @@ from datetime import datetime,UTC
 from src.utils.db import get_cursor
 
 
-RAW_DIR = Path("data/raw")
+RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
 
 
 def test_imf_raw_files_exist():

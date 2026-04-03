@@ -1,472 +1,246 @@
-# Global Economic Data Warehouse (GEDW)
+# Global Economic Intelligence System
 
 ![Tests](https://github.com/King-Hero/global-economic-data-warehouse/actions/workflows/test.yml/badge.svg)
 
-A production-style economic intelligence platform that ingests macroeconomic data from multiple authoritative sources, standardises it into a canonical warehouse model, and serves decision-ready views for strategy and technical stakeholders.
+A production-style macroeconomic intelligence platform that ingests data from multiple public sources, standardizes it into a canonical warehouse model, and serves decision-ready views for strategy and technical stakeholders.
 
-This project is built to answer two business questions:
+This project is built around two business questions:
 
-- **Where should we expand?**
-- **Which markets are risky?**
+- Where should we expand?
+- Which markets are risky?
 
-It does that through a layered architecture spanning ingestion, staging, warehouse modelling, marts, data quality checks, dbt documentation, CI/CD, and a Streamlit product layer.
+## What The System Does
 
----
+The platform combines:
 
-## What this project is
+- World Bank for broad structural country indicators
+- IMF for macro forecasts and fiscal indicators
+- FRED for higher-frequency US monetary and market signals
 
-GEDW is a **multi-source macroeconomic intelligence platform** built on:
-
-- **World Bank** for broad structural country indicators
-- **IMF** for macro forecasts and fiscal indicators
-- **FRED** for higher-frequency US market and monetary signals
-
-It is designed as a portfolio-grade system that demonstrates:
-
-- data engineering
-- analytics engineering
-- dimensional modelling
-- pipeline observability
-- data quality validation
-- decision-product design
-
----
-
-## Core product
-
-### Market Opportunity Scanner
-
-The product layer is designed for two audiences:
-
-#### 1. Strategy team
-Used to identify:
-- high-opportunity markets
-- high-risk markets
-- macro drivers behind attractiveness and risk
-
-#### 2. Technical team
-Used to confirm:
-- the warehouse is loading correctly
-- source discrepancies are visible
-- audit trails and pipeline health are intact
-
----
-
-## Business questions
-
-### Strategy team
-- Which markets show the strongest combination of growth and stability?
-- Which markets carry elevated inflation, debt, or external balance risk?
-- Where should the business prioritise expansion?
-
-### Technical team
-- Is the warehouse loading reliably?
-- Are source-level discrepancies visible and explainable?
-- Are marts, dbt models, and pipeline audits functioning correctly?
-
-## Architecture
+It turns those sources into a layered analytics system:
 
 ```text
 World Bank API ─┐
-IMF API        ─┼──> Raw JSON files
+IMF API        ─┼──> Raw ingestion layer
 FRED API       ─┘
 
-Raw Layer
+Raw layer
    ↓
-Staging Layer (canonical schema)
+Staging layer (canonical schema)
    ↓
-Warehouse Layer (dimensions + facts)
+Warehouse layer (dimensions + facts)
    ↓
-Marts Layer (decision-ready views)
+Marts layer (decision-ready views)
    ↓
-dbt models + quality checks
-   ↓
-Streamlit product layer
+Dashboard / product layer
 ```
-## Warehouse Design
 
-### Fact Table
+## Repository Layout
 
-`warehouse.fact_macro_observation`
+The repo is now organized around separate backend and frontend surfaces.
 
-Grain:
-- One row per **country × indicator × source × date**
+```text
+global-economic-intelligence-system/
+├── backend/
+│   ├── config/
+│   ├── data/
+│   ├── docs/
+│   ├── gedw_dbt/
+│   ├── pipeline/
+│   ├── sql/
+│   ├── src/
+│   └── tests/
+├── frontend/
+│   ├── dashboard/
+│   └── requirements.txt
+├── .github/
+│   └── workflows/
+└── README.md
+```
 
-Key attributes:
-- `value` → observed macroeconomic value
-- `is_estimate` → indicates projections (primarily IMF)
-- `is_revised` → indicates updated values
-- `frequency` → annual, quarterly, monthly, daily
-- `period_label` → human-readable time reference
+## Backend
 
----
+`backend/` contains the data platform:
 
-### Audit Fact
+- source ingestion logic
+- staging transformations
+- warehouse loading
+- data quality checks
+- dbt project and generated docs
+- SQL DDL
+- raw source files
+- automated tests
 
-`warehouse.fact_ingestion_audit`
+Important paths:
 
-Tracks pipeline execution:
+- `backend/config/indicators.yaml`
+- `backend/pipeline/run_pipeline.py`
+- `backend/sql/ddl/`
+- `backend/src/`
+- `backend/tests/`
+- `backend/gedw_dbt/`
 
-- `rows_fetched`
-- `rows_staged`
-- `rows_loaded`
-- `rows_rejected`
-- `rows_revised`
-- `pipeline_stage`
-- `source`
-- `status`
-- `duration_seconds`
+## Frontend
 
-This enables full pipeline observability and validation.
+`frontend/` contains the Streamlit app layer.
 
----
+There are currently two dashboard files:
 
-### Dimensions
+- `frontend/dashboard/app.py`
+  This is the main stable app.
+- `frontend/dashboard/app_executive_v2.py`
+  This is a parallel experimental concept focused on executive framing, confidence scoring, trust signals, and AI-ready product direction.
 
+Keeping both lets us compare the current production-style interface with the more ambitious executive version without forcing an immediate merge.
+
+## Core Warehouse Objects
+
+Main warehouse entities include:
+
+- `warehouse.fact_macro_observation`
+- `warehouse.fact_ingestion_audit`
 - `warehouse.dim_country`
 - `warehouse.dim_indicator`
 - `warehouse.dim_source`
 - `warehouse.dim_date`
 
-These standardise all incoming data into a consistent analytical structure.
+Main marts include:
 
----
-
-## Data Sources
-
-### World Bank
-Used for:
-- GDP growth
-- inflation
-- unemployment
-- current account
-- trade
-- FDI
-- GDP per capita
-
----
-
-### IMF
-Used for:
-- GDP growth
-- inflation
-- unemployment
-- GDP per capita
-- current account
-- fiscal balance
-- gross public debt
-
-Includes forward-looking projections.
-
----
-
-### FRED
-Used for:
-- policy rate
-- CPI index
-- 10Y Treasury yield
-- US GDP (quarterly)
-- M2 money supply
-- yield spread (10Y–2Y)
-
-FRED provides higher-frequency macroeconomic signals, primarily for the US.
-
----
-
-## Canonical Indicators
-
-Indicators are defined in:
-
-config/indicators.yaml
-
-
-This file acts as the **source of truth** for:
-
-- indicator definitions
-- source mappings
-- naming standardisation
-
-Examples include:
-
-- GDP Growth
-- Inflation
-- Unemployment
-- GDP Per Capita
-- Current Account
-- Public Debt
-- Fiscal Balance
-- Policy Rate
-- US CPI
-- US GDP
-- M2
-- Yield Spread
-
----
-
-## Marts
-
-### `marts.mart_latest_by_country`
-
-Latest available value per:
-- country
-- indicator
-- source
-
-Used for:
-- KPI summaries
-- latest macro snapshot
-- quick decision support
-
----
-
-### `marts.mart_annual_snapshot`
-
-Clean annual macroeconomic time series.
-
-Used for:
-- trend analysis
-- scoring models
-- cross-country comparisons
-
----
-
-### `marts.mart_fred_monthly`
-
-Monthly and higher-frequency macro signals.
-
-Used for:
-- market context
-- financial signals
-- macro monitoring
-
----
-
-### `marts.mart_source_discrepancy`
-
-Compares World Bank vs IMF values.
-
-Fields include:
-- `world_bank_value`
-- `imf_value`
-- `absolute_difference`
-
-Used for:
-- trust validation
-- data reconciliation
-- highlighting inconsistencies
+- `marts.mart_latest_by_country`
+- `marts.mart_annual_snapshot`
+- `marts.mart_fred_monthly`
+- `marts.mart_source_discrepancy`
 
 ## Product Views
 
-### 1. Market Intelligence
+The stable product experience focuses on:
 
-Built for strategy teams.
+- market opportunity vs risk analysis
+- latest macro snapshots
+- source discrepancy visibility
+- pipeline and audit monitoring
 
-Includes:
-- Market opportunity vs risk matrix
-- Top expansion markets
-- Highest risk markets
-- Market drilldown
-- Latest macro snapshot
-- Correlation matrix
-- Indicator comparison analysis
+The experimental executive app adds:
 
-This view answers:
+- strategy profiles
+- recommendation framing
+- evidence confidence concepts
+- governance and trust surfaces
+- AI-ready product direction
 
-- Where should we expand?
-- Which markets are risky?
+## Local Setup
 
----
+### 1. Install dependencies
 
-### 2. Data & System Health
+Backend:
 
-Built for technical teams.
+```powershell
+pip install -r backend/requirements.txt
+```
 
-Includes:
-- Pipeline status
-- Rows loaded by source and stage
-- Source discrepancy analysis
-- Audit trail
+Frontend:
 
-This view answers:
+```powershell
+pip install -r frontend/requirements.txt
+```
 
-- Is the pipeline working?
-- Can we trust the data?
+### 2. Configure environment variables
 
----
+Create a `.env` file at repo root or use `backend/.env`.
 
-## Scoring Logic
-
-A simple and interpretable scoring model is used.
-
-### Opportunity Score
-Derived from:
-- GDP growth
-- GDP per capita (scaled)
-- unemployment (inverted)
-
-### Risk Score
-Derived from:
-- inflation
-- public debt
-- current account weakness
-
-Markets are classified into:
-- **Expand**
-- **Monitor**
-- **High Risk**
-
----
-
-## Project Structure
+Required values:
 
 ```text
-global-economic-data-warehouse/
-├── config/
-│   └── indicators.yaml
-├── data/
-│   └── raw/
-├── dashboard/
-│   ├── app.py
-│   └── requirements_dashboard.txt
-├── gedw_dbt/
-│   ├── dbt_project.yml
-│   └── models/
-├── pipeline/
-│   └── run_pipeline.py
-├── sql/
-│   ├── ddl/
-│   └── queries/
-├── src/
-│   ├── ingestion/
-│   ├── staging/
-│   ├── warehouse/
-│   ├── quality/
-│   └── utils/
-├── tests/
-├── docs/
-└── README.md
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=gedw
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=your_password_here
+FRED_API_KEY=your_fred_key_here
 ```
-## How to Run Locally
 
-### 1. Start PostgreSQL
+### 3. Run the database DDL
 
-Use Docker or your local PostgreSQL instance.
+```powershell
+psql -U postgres -d gedw -h localhost -f backend/sql/ddl/00_schemas.sql
+psql -U postgres -d gedw -h localhost -f backend/sql/ddl/01_staging.sql
+psql -U postgres -d gedw -h localhost -f backend/sql/ddl/02_dimensions.sql
+psql -U postgres -d gedw -h localhost -f backend/sql/ddl/03_facts.sql
+psql -U postgres -d gedw -h localhost -f backend/sql/ddl/04_indexes.sql
+psql -U postgres -d gedw -h localhost -f backend/sql/ddl/05_marts.sql
+```
 
----
+### 4. Run the pipeline
 
-### 2. Install dependencies
+```powershell
+python -m backend.pipeline.run_pipeline
+```
 
-pip install -r requirements.txt
+### 5. Run tests
 
----
+From repo root:
 
-### 3. Configure environment variables
+```powershell
+pytest backend/tests -v
+```
 
-Create a `.env` file in the root of the project:
+From inside `backend/`:
 
-POSTGRES_HOST=localhost  
-POSTGRES_PORT=5432  
-POSTGRES_DB=gedw  
-POSTGRES_USER=postgres  
-POSTGRES_PASSWORD=your_password  
-FRED_API_KEY=your_fred_api_key  
+```powershell
+pytest tests -v
+```
 
----
+### 6. Run dbt
 
-### 4. Run DDL
+```powershell
+cd backend/gedw_dbt
+dbt debug
+dbt run
+dbt test
+dbt docs generate
+```
 
-psql -U postgres -d gedw -h localhost -f sql/ddl/00_schemas.sql  
-psql -U postgres -d gedw -h localhost -f sql/ddl/01_staging.sql  
-psql -U postgres -d gedw -h localhost -f sql/ddl/02_dimensions.sql  
-psql -U postgres -d gedw -h localhost -f sql/ddl/03_facts.sql  
-psql -U postgres -d gedw -h localhost -f sql/ddl/04_indexes.sql  
-psql -U postgres -d gedw -h localhost -f sql/ddl/05_marts.sql  
+### 7. Launch the dashboard
 
----
+Stable app:
 
-### 5. Run pipeline
+```powershell
+streamlit run frontend/dashboard/app.py
+```
 
-python pipeline/run_pipeline.py  
+Executive concept app:
 
----
+```powershell
+streamlit run frontend/dashboard/app_executive_v2.py
+```
 
-### 6. Run tests
+## CI
 
-pytest tests/ -v  
+GitHub Actions runs the main test workflow from:
 
----
+- `.github/workflows/test.yml`
 
-### 7. Run dbt
-
-cd gedw_dbt  
-dbt debug  
-dbt run  
-dbt test  
-dbt docs generate  
-
----
-
-### 8. Launch dashboard
-
-streamlit run dashboard/app.py  
-
----
-
-## CI/CD
-
-GitHub Actions workflows handle:
-
-- database setup  
-- pipeline execution  
-- test execution  
-- dbt runs and tests  
-- documentation generation  
-
----
+That workflow installs backend and frontend dependencies, builds the database, runs the pipeline, runs dbt, and executes the backend test suite.
 
 ## Documentation
 
-dbt documentation:
+Generated dbt docs live under:
+
+- `backend/docs/`
+
+Published docs URL:
 
 https://king-hero.github.io/global-economic-data-warehouse/
 
----
+## Current Positioning
 
-## Status
+This project already demonstrates:
 
-The system currently includes:
+- data engineering
+- analytics engineering
+- dimensional modeling
+- observability
+- quality validation
+- product thinking
 
-- multi-source ingestion  
-- canonical staging layer  
-- dimensional warehouse  
-- marts  
-- discrepancy analysis  
-- dbt integration  
-- quality testing  
-- CI/CD workflows  
-- Streamlit product layer  
-
----
-
-## Why This Project Matters
-
-Most data projects stop at:
-
-- a notebook  
-- a dashboard  
-- a model  
-
-This project demonstrates a full **decision-ready data platform** that is:
-
-- reproducible  
-- testable  
-- observable  
-- business-aligned  
-
----
-
-## Author
-
-Michael-Alexander McPherson  
-Senior Data Analyst | Data Science & Data Platform Builder  
-GitHub: https://github.com/King-Hero
+The current direction is to keep the stable warehouse and dashboard intact while also exploring a more executive-grade and AI-ready product layer in parallel.

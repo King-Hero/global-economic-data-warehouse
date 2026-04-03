@@ -5,7 +5,7 @@ from pathlib import Path
 from src.utils.db import get_cursor
 
 
-RAW_DIR = Path("data/raw")
+RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
 
 
 def test_fred_raw_files_exist():

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -8,8 +9,16 @@ import streamlit as st
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
+APP_FILE = Path(__file__).resolve()
+FRONTEND_ROOT = APP_FILE.parents[1]
+REPO_ROOT = APP_FILE.parents[2]
+BACKEND_ROOT = REPO_ROOT / "backend"
 
-load_dotenv()
+# Load the most likely env files explicitly so the app works whether it is
+# launched from repo root, frontend/, or backend/.
+for env_path in (REPO_ROOT / ".env", BACKEND_ROOT / ".env", FRONTEND_ROOT / ".env"):
+    if env_path.exists():
+        load_dotenv(env_path, override=False)
 
 st.set_page_config(
     page_title="GEDW | Market Opportunity Scanner",
@@ -47,11 +56,50 @@ def pretty_name(name: str) -> str:
 # =========================
 # CONNECTION
 # =========================
+def _clean_env(name: str) -> str | None:
+    value = os.getenv(name)
+    if value is None:
+        return None
+
+    cleaned = value.strip()
+    if not cleaned or cleaned.lower() in {"none", "null"}:
+        return None
+    return cleaned
+
+
+def _get_db_settings() -> dict[str, str]:
+    settings = {
+        "POSTGRES_HOST": _clean_env("POSTGRES_HOST"),
+        "POSTGRES_PORT": _clean_env("POSTGRES_PORT"),
+        "POSTGRES_DB": _clean_env("POSTGRES_DB"),
+        "POSTGRES_USER": _clean_env("POSTGRES_USER"),
+        "POSTGRES_PASSWORD": _clean_env("POSTGRES_PASSWORD"),
+    }
+
+    missing = [key for key, value in settings.items() if value is None]
+    if missing:
+        missing_list = ", ".join(missing)
+        raise RuntimeError(
+            "Missing database configuration: "
+            f"{missing_list}. Set them in a .env file at repo root or backend/.env."
+        )
+
+    try:
+        int(settings["POSTGRES_PORT"])
+    except ValueError as exc:
+        raise RuntimeError(
+            "POSTGRES_PORT must be a valid integer in your .env configuration."
+        ) from exc
+
+    return settings
+
+
 def get_engine():
+    settings = _get_db_settings()
     db_url = (
-        f"postgresql://{os.getenv('POSTGRES_USER')}:{os.getenv('POSTGRES_PASSWORD')}"
-        f"@{os.getenv('POSTGRES_HOST')}:{os.getenv('POSTGRES_PORT')}"
-        f"/{os.getenv('POSTGRES_DB')}"
+        f"postgresql://{settings['POSTGRES_USER']}:{settings['POSTGRES_PASSWORD']}"
+        f"@{settings['POSTGRES_HOST']}:{settings['POSTGRES_PORT']}"
+        f"/{settings['POSTGRES_DB']}"
     )
     return create_engine(db_url, pool_pre_ping=True)
 
@@ -558,11 +606,15 @@ def page_system_health(
 # MAIN
 # =========================
 def main():
-    latest_df = load_latest_snapshot()
-    annual_df = load_annual_snapshot()
-    discrepancy_df = load_discrepancy()
-    fred_df = load_fred_monthly()
-    audit_df = load_audit()
+    try:
+        latest_df = load_latest_snapshot()
+        annual_df = load_annual_snapshot()
+        discrepancy_df = load_discrepancy()
+        fred_df = load_fred_monthly()
+        audit_df = load_audit()
+    except Exception as exc:
+        st.error(str(exc))
+        st.stop()
 
     tab1, tab2 = st.tabs(["Market Intelligence", "Data & System Health"])
 

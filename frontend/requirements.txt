@@ -1,0 +1,8 @@
+streamlit
+pandas
+numpy
+plotly
+psycopg2-binary
+python-dotenv
+requests
+sqlalchemy

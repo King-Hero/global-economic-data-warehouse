@@ -113,10 +113,12 @@ def test_all_7_countries_in_overview():
 
     assert set(df["iso3"].tolist()) == {"USA", "GBR", "JAM", "CAN", "DEU", "ARE", "SGP"}
 
-
 def test_dashboard_file_exists():
-    path = Path("dashboard/app.py")
+    project_root = Path(__file__).resolve().parents[2]
+    path = project_root / "frontend" / "dashboard" / "app.py"
+
     assert path.exists()
 
     content = path.read_text(encoding="utf-8")
     assert len(content.splitlines()) > 100
+    assert path.exists(), f"Dashboard file not found at {path}"
