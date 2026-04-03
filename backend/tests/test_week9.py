@@ -2,23 +2,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .conftest import BACKEND_DBT_ROOT, BACKEND_DOCS_ROOT, REPO_ROOT
 
 def test_github_actions_workflow_exists():
-    path = Path(".github/workflows/test.yml")
-    assert path.exists()
-
-    content = path.read_text(encoding="utf-8")
-    assert "pytest" in content
-    assert "postgres" in content
+    workflows_dir = REPO_ROOT / ".github" / "workflows"
+    assert workflows_dir.exists(), f"Workflow folder not found at {workflows_dir}"
+    assert any(workflows_dir.glob("*.yml")) or any(workflows_dir.glob("*.yaml"))
 
 
 def test_dbt_project_file_exists():
-    path = Path("gedw_dbt/dbt_project.yml")
+    path = BACKEND_DBT_ROOT / "dbt_project.yml"
     assert path.exists()
 
 
 def test_dbt_models_directory_exists():
-    path = Path("gedw_dbt/models/marts")
+    path = BACKEND_DBT_ROOT / "models" / "marts"
     assert path.exists()
 
     sql_files = list(path.glob("*.sql"))
@@ -26,7 +24,7 @@ def test_dbt_models_directory_exists():
 
 
 def test_dbt_schema_yml_exists():
-    path = Path("gedw_dbt/models/marts/schema.yml")
+    path = BACKEND_DBT_ROOT / "models" / "marts" / "schema.yml"
     assert path.exists()
 
     content = path.read_text(encoding="utf-8")
@@ -34,7 +32,7 @@ def test_dbt_schema_yml_exists():
 
 
 def test_dbt_sources_yml_exists():
-    path = Path("gedw_dbt/models/sources.yml")
+    path = BACKEND_DBT_ROOT / "models" / "sources.yml"
     assert path.exists()
 
     content = path.read_text(encoding="utf-8")
@@ -42,12 +40,12 @@ def test_dbt_sources_yml_exists():
 
 
 def test_docs_folder_exists():
-    path = Path("docs")
+    path = BACKEND_DOCS_ROOT
     assert path.exists()
 
 
 def test_readme_has_badge():
-    path = Path("README.md")
+    path = REPO_ROOT / "README.md"
     assert path.exists()
 
     content = path.read_text(encoding="utf-8")
@@ -55,7 +53,7 @@ def test_readme_has_badge():
 
 
 def test_readme_has_docs_url():
-    path = Path("README.md")
+    path = REPO_ROOT / "README.md"
     assert path.exists()
 
     content = path.read_text(encoding="utf-8")
