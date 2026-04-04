@@ -63,6 +63,7 @@ global-economic-intelligence-system/
 `backend/` contains the data platform:
 
 - source ingestion logic
+- FastAPI application layer
 - staging transformations
 - warehouse loading
 - data quality checks
@@ -73,6 +74,11 @@ global-economic-intelligence-system/
 
 Important paths:
 
+- `backend/app/main.py`
+- `backend/app/api/routes/`
+- `backend/app/services/`
+- `backend/app/repositories/`
+- `backend/app/schemas/`
 - `backend/config/indicators.yaml`
 - `backend/pipeline/run_pipeline.py`
 - `backend/sql/ddl/`
@@ -90,6 +96,8 @@ There are currently two dashboard files:
   This is the main stable app.
 - `frontend/dashboard/app_executive_v2.py`
   This is a parallel experimental concept focused on executive framing, confidence scoring, trust signals, and AI-ready product direction.
+- `frontend/dashboard/app_api_v1.py`
+  This is the API-backed product console that uses the FastAPI layer for rankings, comparison, forecasting, QA, and operational monitoring.
 
 Keeping both lets us compare the current production-style interface with the more ambitious executive version without forcing an immediate merge.
 
@@ -157,7 +165,14 @@ POSTGRES_DB=gedw
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=your_password_here
 FRED_API_KEY=your_fred_key_here
+GEIS_QA_MODE=auto
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen2.5:7b
+OLLAMA_TIMEOUT_SECONDS=20
+OLLAMA_NUM_PREDICT=220
 ```
+
+For local free LLM-backed QA, the recommended starting model is `qwen2.5:7b` through Ollama. If Ollama is unavailable, `GEIS_QA_MODE=auto` falls back to deterministic grounded answers.
 
 ### 3. Run the database DDL
 
@@ -176,7 +191,35 @@ psql -U postgres -d gedw -h localhost -f backend/sql/ddl/05_marts.sql
 python -m backend.pipeline.run_pipeline
 ```
 
-### 5. Run tests
+### 5. Run the API locally
+
+```powershell
+uvicorn app.main:app --reload --app-dir backend
+```
+
+Base Phase 1 endpoints:
+
+- `GET /health`
+- `GET /system/health`
+- `GET /countries`
+- `GET /indicators`
+- `GET /datamarts/{mart_name}`
+- `GET /country/{country_code}/profile`
+- `POST /forecast/run`
+- `GET /forecast/results/{run_id}`
+- `POST /qa/ask`
+- `POST /qa/explain-forecast`
+
+QA modes:
+
+- `template`
+  deterministic retrieval-grounded answers only
+- `auto`
+  retrieval-grounded answers with optional local Ollama generation and template fallback
+- `ollama`
+  retrieval-grounded answers that require a local Ollama model
+
+### 6. Run tests
 
 From repo root:
 
@@ -190,7 +233,89 @@ From inside `backend/`:
 pytest tests -v
 ```
 
-### 6. Run dbt
+## Built-In Test Coverage
+
+The project already includes a built-in backend test suite under:
+
+- `backend/tests/`
+
+These tests are meant to answer two practical questions:
+
+- Is the system running the way it should?
+- If something broke, where did it break?
+
+Current test files are grouped by system layer:
+
+- `test_connection.py`
+  Verifies database connectivity, required schemas, required tables, and expected columns.
+- `test_week2.py`
+  Verifies seeded dimensions, staging loads, and audit records for the earlier warehouse stages.
+- `test_week3.py`
+  Verifies fact table loading, foreign key integrity, source validity, and warehouse audit behavior.
+- `test_week4.py`
+  Verifies IMF raw files, staging behavior, projection flags, fiscal indicators, and IMF audit records.
+- `test_week5.py`
+  Verifies FRED raw files, high-frequency staging behavior, fact loading, and FRED audit records.
+- `test_week6.py`
+  Verifies marts, sample analytical queries, and high-level repository sanity checks.
+- `test_week7.py`
+  Verifies dbt model outputs and quality checks.
+- `test_week8.py`
+  Verifies dashboard-facing query patterns and country-level reporting outputs.
+- `test_week9.py`
+  Verifies repo-level project artifacts such as workflows, dbt files, docs presence, and README references.
+- `test_phase1_api.py`
+  Verifies the FastAPI architecture foundation and base metadata/datamart endpoints.
+- `test_phase2_forecasting.py`
+  Verifies forecast execution, persistence, retrieval, and forecast endpoint behavior.
+- `test_phase3_qa.py`
+  Verifies retrieval-grounded QA behavior, forecast explanation, and refusal behavior for unsupported requests.
+- `test_phase4_product_api.py`
+  Verifies the product-facing API additions, including system health and OpenAPI exposure for the integrated product routes.
+
+This structure makes it easier to narrow failures quickly. For example:
+
+- if ingestion or source-file handling breaks, start with `test_week4.py` or `test_week5.py`
+- if marts or decision views break, start with `test_week6.py`
+- if dbt or quality logic breaks, start with `test_week7.py`
+- if app-facing outputs break, start with `test_week8.py`
+- if repo structure or CI references break, start with `test_week9.py`
+- if API routing or request/response behavior breaks, start with `test_phase1_api.py`
+- if forecasting breaks, start with `test_phase2_forecasting.py`
+- if grounded QA or safe-answer behavior breaks, start with `test_phase3_qa.py`
+- if the product-facing API layer breaks, start with `test_phase4_product_api.py`
+
+Run targeted checks like this:
+
+```powershell
+pytest backend/tests/test_week6.py -v
+pytest backend/tests/test_week8.py -v
+pytest backend/tests/test_week9.py -v
+pytest backend/tests/test_phase1_api.py -v
+pytest backend/tests/test_phase2_forecasting.py -v
+pytest backend/tests/test_phase3_qa.py -v
+pytest backend/tests/test_phase4_product_api.py -v
+```
+
+From inside `backend/`:
+
+```powershell
+pytest tests/test_week6.py -v
+pytest tests/test_week8.py -v
+pytest tests/test_week9.py -v
+pytest tests/test_phase1_api.py -v
+pytest tests/test_phase2_forecasting.py -v
+pytest tests/test_phase3_qa.py -v
+pytest tests/test_phase4_product_api.py -v
+```
+
+Recommended validation flow after changes:
+
+1. Run the most relevant targeted test file for the area you changed.
+2. Run `pytest backend/tests -v` before committing larger changes.
+3. If a failure appears, use the test file grouping above to identify the broken layer quickly.
+
+### 7. Run dbt
 
 ```powershell
 cd backend/gedw_dbt
@@ -200,7 +325,7 @@ dbt test
 dbt docs generate
 ```
 
-### 7. Launch the dashboard
+### 8. Launch the dashboard
 
 Stable app:
 
@@ -212,6 +337,12 @@ Executive concept app:
 
 ```powershell
 streamlit run frontend/dashboard/app_executive_v2.py
+```
+
+API-backed product console:
+
+```powershell
+streamlit run frontend/dashboard/app_api_v1.py
 ```
 
 ## CI
@@ -231,6 +362,10 @@ Generated dbt docs live under:
 Published docs URL:
 
 https://king-hero.github.io/global-economic-data-warehouse/
+
+Additional local AI design notes:
+
+- `backend/docs/local_llm_hybrid_qa.md`
 
 ## Current Positioning
 

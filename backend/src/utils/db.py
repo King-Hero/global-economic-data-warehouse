@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
+from pathlib import Path
 
 import psycopg2
 from dotenv import load_dotenv
@@ -9,7 +10,14 @@ from dotenv import load_dotenv
 from src.utils.logger import get_logger
 
 
-load_dotenv()
+DB_FILE = Path(__file__).resolve()
+BACKEND_ROOT = DB_FILE.parents[2]
+REPO_ROOT = DB_FILE.parents[3]
+
+for env_path in (REPO_ROOT / ".env", BACKEND_ROOT / ".env"):
+    if env_path.exists():
+        load_dotenv(env_path, override=False)
+
 logger = get_logger(__name__)
 
 
